@@ -1,0 +1,76 @@
+package it.sdf.calisteo.controller;
+
+import it.sdf.calisteo.dto.request.CorsoRequestDto;
+import it.sdf.calisteo.dto.response.CorsoResponseDto;
+import it.sdf.calisteo.service.CorsoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/corsi")
+@Tag(name = "Corsi", description = "Gestione della configurazione dei corsi ricorrenti")
+public class CorsoController {
+
+    private final CorsoService corsoService;
+
+    public CorsoController(CorsoService corsoService) {
+        this.corsoService = corsoService;
+    }
+
+    @PostMapping
+    @Operation(summary = "Crea un corso", description = "Registra un corso e genera le lezioni previste dalla pianificazione.")
+    @ApiResponses({ @ApiResponse(responseCode = "201", description = "Corso creato"),
+            @ApiResponse(responseCode = "400", description = "Configurazione del corso non valida") })
+    public ResponseEntity<CorsoResponseDto> create(@Valid @RequestBody CorsoRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(corsoService.create(request));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Recupera un corso")
+    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Corso trovato"),
+            @ApiResponse(responseCode = "404", description = "Corso non trovato") })
+    public ResponseEntity<CorsoResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(corsoService.getById(id));
+    }
+
+    @GetMapping
+    @Operation(summary = "Elenca i corsi")
+    @ApiResponse(responseCode = "200", description = "Elenco corsi restituito")
+    public ResponseEntity<List<CorsoResponseDto>> getAll() {
+        return ResponseEntity.ok(corsoService.getAll());
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Aggiorna un corso", description = "Aggiorna la configurazione e sincronizza le lezioni non prenotate.")
+    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Corso aggiornato"),
+            @ApiResponse(responseCode = "400", description = "Configurazione del corso non valida"),
+            @ApiResponse(responseCode = "404", description = "Corso non trovato") })
+    public ResponseEntity<CorsoResponseDto> update(@PathVariable Long id,
+            @Valid @RequestBody CorsoRequestDto request) {
+        return ResponseEntity.ok(corsoService.update(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Elimina un corso")
+    @ApiResponses({ @ApiResponse(responseCode = "204", description = "Corso eliminato"),
+            @ApiResponse(responseCode = "404", description = "Corso non trovato"),
+            @ApiResponse(responseCode = "409", description = "Corso collegato a lezioni esistenti") })
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        corsoService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}

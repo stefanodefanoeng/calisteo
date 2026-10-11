@@ -1,0 +1,79 @@
+package it.sdf.calisteo.controller;
+
+import it.sdf.calisteo.dto.request.SchedaAllenamentoRequestDto;
+import it.sdf.calisteo.dto.response.SchedaAllenamentoResponseDto;
+import it.sdf.calisteo.service.SchedaAllenamentoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/schede-allenamento")
+@Tag(name = "Schede allenamento", description = "Gestione delle schede assegnate ai clienti")
+public class SchedaAllenamentoController {
+
+    private final SchedaAllenamentoService schedaService;
+
+    public SchedaAllenamentoController(SchedaAllenamentoService schedaService) {
+        this.schedaService = schedaService;
+    }
+
+    @PostMapping
+    @Operation(summary = "Crea una scheda di allenamento")
+    @ApiResponses({ @ApiResponse(responseCode = "201", description = "Scheda creata"),
+            @ApiResponse(responseCode = "400", description = "Dati scheda non validi"),
+            @ApiResponse(responseCode = "404", description = "Cliente non trovato"),
+            @ApiResponse(responseCode = "409", description = "Il cliente ha già una scheda attiva") })
+    public ResponseEntity<SchedaAllenamentoResponseDto> create(
+            @Valid @RequestBody SchedaAllenamentoRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(schedaService.create(request));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Recupera una scheda")
+    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Scheda trovata"),
+            @ApiResponse(responseCode = "404", description = "Scheda non trovata") })
+    public ResponseEntity<SchedaAllenamentoResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(schedaService.getById(id));
+    }
+
+    @GetMapping
+    @Operation(summary = "Elenca le schede")
+    @ApiResponse(responseCode = "200", description = "Elenco schede restituito")
+    public ResponseEntity<List<SchedaAllenamentoResponseDto>> getAll() {
+        return ResponseEntity.ok(schedaService.getAll());
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Aggiorna una scheda")
+    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Scheda aggiornata"),
+            @ApiResponse(responseCode = "400", description = "Dati scheda non validi"),
+            @ApiResponse(responseCode = "404", description = "Scheda o cliente non trovati"),
+            @ApiResponse(responseCode = "409", description = "Il cliente ha già una scheda attiva") })
+    public ResponseEntity<SchedaAllenamentoResponseDto> update(@PathVariable Long id,
+            @Valid @RequestBody SchedaAllenamentoRequestDto request) {
+        return ResponseEntity.ok(schedaService.update(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Elimina una scheda")
+    @ApiResponses({ @ApiResponse(responseCode = "204", description = "Scheda eliminata"),
+            @ApiResponse(responseCode = "404", description = "Scheda non trovata") })
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        schedaService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}

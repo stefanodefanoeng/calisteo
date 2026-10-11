@@ -1,0 +1,142 @@
+package it.sdf.calisteo.dto.response;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import it.sdf.calisteo.entity.enums.GiornoSettimana;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Set;
+
+/** Dati restituiti dall'API per un corso della palestra. */
+@Schema(name = "CorsoResponse", description = "Configurazione di un corso e della relativa ricorrenza settimanale.")
+public class CorsoResponseDto {
+
+    private Long id;
+    private String nome;
+    private String descrizione;
+    private Integer maxPartecipanti;
+    private LocalDate dataInizio;
+    private LocalDate dataFine;
+    private LocalTime oraInizio;
+    private LocalTime oraFine;
+    private Set<GiornoSettimana> giorniSettimana;
+    private Boolean attivo;
+    private LocalDateTime created;
+    private LocalDateTime updated;
+
+    public CorsoResponseDto() {
+    }
+
+    public CorsoResponseDto(Long id, String nome, String descrizione, Integer maxPartecipanti,
+            LocalDate dataInizio, LocalDate dataFine, LocalTime oraInizio, LocalTime oraFine,
+            Set<GiornoSettimana> giorniSettimana, Boolean attivo, LocalDateTime created, LocalDateTime updated) {
+        this.id = id;
+        this.nome = nome;
+        this.descrizione = descrizione;
+        this.maxPartecipanti = maxPartecipanti;
+        this.dataInizio = dataInizio;
+        this.dataFine = dataFine;
+        this.oraInizio = oraInizio;
+        this.oraFine = oraFine;
+        this.giorniSettimana = giorniSettimana;
+        this.attivo = attivo;
+        this.created = created;
+        this.updated = updated;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public void setNome(String nome) {
+        this.nome = nome;
+    }
+
+    public String getDescrizione() {
+        return descrizione;
+    }
+
+    public void setDescrizione(String descrizione) {
+        this.descrizione = descrizione;
+    }
+
+    public Integer getMaxPartecipanti() {
+        return maxPartecipanti;
+    }
+
+    public void setMaxPartecipanti(Integer maxPartecipanti) {
+        this.maxPartecipanti = maxPartecipanti;
+    }
+
+    public LocalDate getDataInizio() {
+        return dataInizio;
+    }
+
+    public void setDataInizio(LocalDate dataInizio) {
+        this.dataInizio = dataInizio;
+    }
+
+    public LocalDate getDataFine() {
+        return dataFine;
+    }
+
+    public void setDataFine(LocalDate dataFine) {
+        this.dataFine = dataFine;
+    }
+
+    public LocalTime getOraInizio() {
+        return oraInizio;
+    }
+
+    public void setOraInizio(LocalTime oraInizio) {
+        this.oraInizio = oraInizio;
+    }
+
+    public LocalTime getOraFine() {
+        return oraFine;
+    }
+
+    public void setOraFine(LocalTime oraFine) {
+        this.oraFine = oraFine;
+    }
+
+    public Set<GiornoSettimana> getGiorniSettimana() {
+        return giorniSettimana;
+    }
+
+    public void setGiorniSettimana(Set<GiornoSettimana> giorniSettimana) {
+        this.giorniSettimana = giorniSettimana;
+    }
+
+    public Boolean getAttivo() {
+        return attivo;
+    }
+
+    public void setAttivo(Boolean attivo) {
+        this.attivo = attivo;
+    }
+
+    public LocalDateTime getCreated() {
+        return created;
+    }
+
+    public void setCreated(LocalDateTime created) {
+        this.created = created;
+    }
+
+    public LocalDateTime getUpdated() {
+        return updated;
+    }
+
+    public void setUpdated(LocalDateTime updated) {
+        this.updated = updated;
+    }
+}

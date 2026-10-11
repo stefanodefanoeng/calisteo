@@ -1,0 +1,78 @@
+package it.sdf.calisteo.controller;
+
+import it.sdf.calisteo.dto.request.TariffaAbbonamentoRequestDto;
+import it.sdf.calisteo.dto.response.TariffaAbbonamentoResponseDto;
+import it.sdf.calisteo.service.TariffaAbbonamentoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/tariffe-abbonamento")
+@Tag(name = "Tariffe", description = "Gestione del listino delle tariffe di abbonamento")
+public class TariffaAbbonamentoController {
+
+    private final TariffaAbbonamentoService tariffaService;
+
+    public TariffaAbbonamentoController(TariffaAbbonamentoService tariffaService) {
+        this.tariffaService = tariffaService;
+    }
+
+    @PostMapping
+    @Operation(summary = "Crea una tariffa")
+    @ApiResponses({ @ApiResponse(responseCode = "201", description = "Tariffa creata"),
+            @ApiResponse(responseCode = "400", description = "Dati tariffa non validi"),
+            @ApiResponse(responseCode = "409", description = "Nome tariffa già esistente") })
+    public ResponseEntity<TariffaAbbonamentoResponseDto> create(
+            @Valid @RequestBody TariffaAbbonamentoRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(tariffaService.create(request));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Recupera una tariffa")
+    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Tariffa trovata"),
+            @ApiResponse(responseCode = "404", description = "Tariffa non trovata") })
+    public ResponseEntity<TariffaAbbonamentoResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(tariffaService.getById(id));
+    }
+
+    @GetMapping
+    @Operation(summary = "Elenca le tariffe")
+    @ApiResponse(responseCode = "200", description = "Elenco tariffe restituito")
+    public ResponseEntity<List<TariffaAbbonamentoResponseDto>> getAll() {
+        return ResponseEntity.ok(tariffaService.getAll());
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Aggiorna una tariffa")
+    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Tariffa aggiornata"),
+            @ApiResponse(responseCode = "400", description = "Dati tariffa non validi"),
+            @ApiResponse(responseCode = "404", description = "Tariffa non trovata"),
+            @ApiResponse(responseCode = "409", description = "Nome tariffa già esistente") })
+    public ResponseEntity<TariffaAbbonamentoResponseDto> update(@PathVariable Long id,
+            @Valid @RequestBody TariffaAbbonamentoRequestDto request) {
+        return ResponseEntity.ok(tariffaService.update(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Disattiva una tariffa", description = "Disattiva la tariffa senza rimuoverla dallo storico degli abbonamenti.")
+    @ApiResponses({ @ApiResponse(responseCode = "204", description = "Tariffa disattivata"),
+            @ApiResponse(responseCode = "404", description = "Tariffa non trovata") })
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        tariffaService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}
