@@ -1,7 +1,7 @@
 package it.sdf.calisteo.controller;
 
-import it.sdf.calisteo.dto.request.CorsoRequestDto;
-import it.sdf.calisteo.dto.response.CorsoResponseDto;
+import it.sdf.calisteo.dto.CorsoRequestDto;
+import it.sdf.calisteo.dto.CorsoResponseDto;
 import it.sdf.calisteo.service.CorsoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

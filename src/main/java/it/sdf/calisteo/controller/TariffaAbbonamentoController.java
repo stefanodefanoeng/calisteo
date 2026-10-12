@@ -1,7 +1,7 @@
 package it.sdf.calisteo.controller;
 
-import it.sdf.calisteo.dto.request.TariffaAbbonamentoRequestDto;
-import it.sdf.calisteo.dto.response.TariffaAbbonamentoResponseDto;
+import it.sdf.calisteo.dto.TariffaAbbonamentoRequestDto;
+import it.sdf.calisteo.dto.TariffaAbbonamentoResponseDto;
 import it.sdf.calisteo.service.TariffaAbbonamentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

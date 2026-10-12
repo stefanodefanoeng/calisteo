@@ -1,7 +1,7 @@
 package it.sdf.calisteo.controller;
 
-import it.sdf.calisteo.dto.request.PrenotazioneLezioneRequestDto;
-import it.sdf.calisteo.dto.response.PrenotazioneLezioneResponseDto;
+import it.sdf.calisteo.dto.PrenotazioneLezioneRequestDto;
+import it.sdf.calisteo.dto.PrenotazioneLezioneResponseDto;
 import it.sdf.calisteo.service.PrenotazioneLezioneService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

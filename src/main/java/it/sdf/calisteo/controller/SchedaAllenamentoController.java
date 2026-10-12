@@ -1,7 +1,7 @@
 package it.sdf.calisteo.controller;
 
-import it.sdf.calisteo.dto.request.SchedaAllenamentoRequestDto;
-import it.sdf.calisteo.dto.response.SchedaAllenamentoResponseDto;
+import it.sdf.calisteo.dto.SchedaAllenamentoRequestDto;
+import it.sdf.calisteo.dto.SchedaAllenamentoResponseDto;
 import it.sdf.calisteo.service.SchedaAllenamentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

@@ -1,7 +1,7 @@
 package it.sdf.calisteo.controller;
 
-import it.sdf.calisteo.dto.request.PagamentoRequestDto;
-import it.sdf.calisteo.dto.response.PagamentoResponseDto;
+import it.sdf.calisteo.dto.PagamentoRequestDto;
+import it.sdf.calisteo.dto.PagamentoResponseDto;
 import it.sdf.calisteo.service.PagamentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
