@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 /** Dati richiesti per creare o aggiornare un utente della palestra. */
-@Schema(name = "UtenteRequest", description = "Dati in ingresso per creare o aggiornare un cliente o amministratore.")
+@Schema(name = "UtenteRequest", description = "Dati in ingresso per creare o aggiornare un cliente, istruttore o amministratore.")
 public class UtenteRequestDto {
 
     @NotBlank

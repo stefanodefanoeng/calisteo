@@ -1,15 +1,19 @@
 package it.sdf.calisteo.service;
 
+import it.sdf.calisteo.dto.IstruttoreLezioneRequestDto;
 import it.sdf.calisteo.dto.LezioneRequestDto;
 import it.sdf.calisteo.dto.LezioneResponseDto;
 import it.sdf.calisteo.entity.Corso;
 import it.sdf.calisteo.entity.Lezione;
 import it.sdf.calisteo.entity.PrenotazioneLezione;
+import it.sdf.calisteo.entity.Utente;
 import it.sdf.calisteo.entity.enums.StatoPrenotazione;
 import it.sdf.calisteo.repository.CorsoRepository;
 import it.sdf.calisteo.repository.LezioneRepository;
 import it.sdf.calisteo.repository.PrenotazioneLezioneRepository;
+import it.sdf.calisteo.repository.UtenteRepository;
 import jakarta.persistence.EntityNotFoundException;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,12 +24,17 @@ public class LezioneService {
     private final LezioneRepository lezioneRepository;
     private final CorsoRepository corsoRepository;
     private final PrenotazioneLezioneRepository prenotazioneRepository;
+    private final UtenteRepository utenteRepository;
+    private final IstruttoreService istruttoreService;
 
     public LezioneService(LezioneRepository lezioneRepository, CorsoRepository corsoRepository,
-            PrenotazioneLezioneRepository prenotazioneRepository) {
+            PrenotazioneLezioneRepository prenotazioneRepository, UtenteRepository utenteRepository,
+            IstruttoreService istruttoreService) {
         this.lezioneRepository = lezioneRepository;
         this.corsoRepository = corsoRepository;
         this.prenotazioneRepository = prenotazioneRepository;
+        this.utenteRepository = utenteRepository;
+        this.istruttoreService = istruttoreService;
     }
 
     @Transactional
@@ -34,6 +43,7 @@ public class LezioneService {
         Corso corso = requireCorso(request.getCorsoId());
         Lezione entity = toEntity(request);
         entity.setCorso(corso);
+        entity.setIstruttore(istruttoreService.requireIstruttore(corso.getIstruttore().getId()));
         return toResponseDto(lezioneRepository.save(entity));
     }
 
@@ -71,6 +81,53 @@ public class LezioneService {
         return lezioneRepository.findAll().stream().map(this::toResponseDto).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<LezioneResponseDto> getDisponibili() {
+        LocalDateTime adesso = LocalDateTime.now();
+        return lezioneRepository.findDisponibili(adesso.toLocalDate(), adesso.toLocalTime())
+                .stream().map(this::toResponseDto).toList();
+    }
+
+    @Transactional
+    public LezioneResponseDto rinuncia(Long id, IstruttoreLezioneRequestDto request) {
+        Long istruttoreId = requireIstruttoreId(request);
+        LocalDateTime adesso = LocalDateTime.now();
+        // La prima operazione SQL e' la scrittura condizionale, anche per SQLite.
+        Utente istruttore = utenteRepository.getReferenceById(istruttoreId);
+        int modified = lezioneRepository.rinuncia(id, istruttore, adesso.toLocalDate(),
+                adesso.toLocalTime(), adesso);
+        if (modified == 0) {
+            requireLezione(id);
+            istruttoreService.requireIstruttore(istruttoreId);
+            throw new IllegalStateException(
+                    "Rinuncia consentita solo al titolare di una lezione non annullata e non iniziata");
+        }
+        return toResponseDto(requireLezione(id));
+    }
+
+    @Transactional
+    public LezioneResponseDto prendiInCarico(Long id, IstruttoreLezioneRequestDto request) {
+        Long istruttoreId = requireIstruttoreId(request);
+        LocalDateTime adesso = LocalDateTime.now();
+        Utente istruttore = utenteRepository.getReferenceById(istruttoreId);
+        int modified = lezioneRepository.prendiInCarico(id, istruttore, adesso.toLocalDate(),
+                adesso.toLocalTime(), adesso);
+        if (modified == 0) {
+            requireLezione(id);
+            istruttoreService.requireIstruttore(istruttoreId);
+            throw new IllegalStateException(
+                    "Presa in carico consentita solo per una lezione disponibile, non annullata e non iniziata");
+        }
+        return toResponseDto(requireLezione(id));
+    }
+
+    private Long requireIstruttoreId(IstruttoreLezioneRequestDto request) {
+        if (request == null || request.getIstruttoreId() == null || request.getIstruttoreId() <= 0) {
+            throw new IllegalArgumentException("L'ID dell'istruttore deve essere positivo");
+        }
+        return request.getIstruttoreId();
+    }
+
     private Lezione requireLezione(Long id) {
         return lezioneRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Lezione non trovata: " + id));
@@ -105,9 +162,12 @@ public class LezioneService {
     }
 
     private LezioneResponseDto toResponseDto(Lezione lezione) {
-        return new LezioneResponseDto(lezione.getId(), lezione.getDataLezione(), lezione.getOraInizio(),
+        LezioneResponseDto response = new LezioneResponseDto(lezione.getId(), lezione.getDataLezione(),
+                lezione.getOraInizio(),
                 lezione.getOraFine(), lezione.getMaxPartecipanti(), lezione.getAnnullata(),
                 lezione.getCorso() == null ? null : lezione.getCorso().getId(),
                 lezione.getCreated(), lezione.getUpdated());
+        response.setIstruttoreId(lezione.getIstruttore() == null ? null : lezione.getIstruttore().getId());
+        return response;
     }
 }

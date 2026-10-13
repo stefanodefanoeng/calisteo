@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/schede-allenamento")
-@Tag(name = "Schede allenamento", description = "Gestione delle schede assegnate ai clienti")
+@Tag(name = "Schede allenamento", description = "Gestione delle bozze e delle schede assegnate ai clienti")
 public class SchedaAllenamentoController {
 
     private final SchedaAllenamentoService schedaService;
@@ -32,10 +32,11 @@ public class SchedaAllenamentoController {
     }
 
     @PostMapping
-    @Operation(summary = "Crea una scheda di allenamento")
+    @Operation(summary = "Crea una scheda di allenamento",
+            description = "Richiede un autore ISTRUTTORE. Senza cliente la scheda deve essere non attiva.")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Scheda creata"),
             @ApiResponse(responseCode = "400", description = "Dati scheda non validi"),
-            @ApiResponse(responseCode = "404", description = "Cliente non trovato"),
+            @ApiResponse(responseCode = "404", description = "Cliente o istruttore non trovato"),
             @ApiResponse(responseCode = "409", description = "Il cliente ha già una scheda attiva") })
     public ResponseEntity<SchedaAllenamentoResponseDto> create(
             @Valid @RequestBody SchedaAllenamentoRequestDto request) {
@@ -58,10 +59,12 @@ public class SchedaAllenamentoController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Aggiorna una scheda")
+    @Operation(summary = "Aggiorna o assegna una scheda",
+            description = "Consente l'assegnazione di una bozza a un CLIENTE. L'istruttore autore e' immutabile. "
+                    + "Una sola scheda attiva per cliente.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Scheda aggiornata"),
             @ApiResponse(responseCode = "400", description = "Dati scheda non validi"),
-            @ApiResponse(responseCode = "404", description = "Scheda o cliente non trovati"),
+            @ApiResponse(responseCode = "404", description = "Scheda, cliente o istruttore non trovati"),
             @ApiResponse(responseCode = "409", description = "Il cliente ha già una scheda attiva") })
     public ResponseEntity<SchedaAllenamentoResponseDto> update(@PathVariable Long id,
             @Valid @RequestBody SchedaAllenamentoRequestDto request) {

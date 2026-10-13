@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** Dati restituiti dall'API per una scheda di allenamento. */
-@Schema(name = "SchedaAllenamentoResponse", description = "Dati della scheda di allenamento e identificativo del cliente proprietario.")
+@Schema(name = "SchedaAllenamentoResponse", description = "Scheda con autore istruttore e cliente destinatario, null per le bozze.")
 public class SchedaAllenamentoResponseDto {
 
     private Long id;
@@ -14,6 +14,7 @@ public class SchedaAllenamentoResponseDto {
     private LocalDate dataCreazione;
     private Boolean attiva;
     private Long utenteId;
+    private Long istruttoreId;
     private LocalDateTime created;
     private LocalDateTime updated;
 
@@ -74,6 +75,14 @@ public class SchedaAllenamentoResponseDto {
 
     public Long getUtenteId() {
         return utenteId;
+    }
+
+    public Long getIstruttoreId() {
+        return istruttoreId;
+    }
+
+    public void setIstruttoreId(Long istruttoreId) {
+        this.istruttoreId = istruttoreId;
     }
 
     public void setUtenteId(Long utenteId) {

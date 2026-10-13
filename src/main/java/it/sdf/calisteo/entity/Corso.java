@@ -8,6 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
@@ -54,6 +55,10 @@ public class Corso extends BaseEntity {
 
     @Column(nullable = false)
     private Boolean attivo;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "istruttore_id", nullable = false)
+    private Utente istruttore;
 
     @OneToMany(mappedBy = "corso")
     private List<Lezione> lezioni = new ArrayList<>();
@@ -149,6 +154,14 @@ public class Corso extends BaseEntity {
 
     public List<Lezione> getLezioni() {
         return lezioni;
+    }
+
+    public Utente getIstruttore() {
+        return istruttore;
+    }
+
+    public void setIstruttore(Utente istruttore) {
+        this.istruttore = istruttore;
     }
 
     public void setLezioni(List<Lezione> lezioni) {

@@ -34,7 +34,8 @@ public class CorsoController {
     @PostMapping
     @Operation(summary = "Crea un corso", description = "Registra un corso e genera le lezioni previste dalla pianificazione.")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Corso creato"),
-            @ApiResponse(responseCode = "400", description = "Configurazione del corso non valida") })
+            @ApiResponse(responseCode = "400", description = "Configurazione o ruolo istruttore non valido"),
+            @ApiResponse(responseCode = "404", description = "Istruttore non trovato") })
     public ResponseEntity<CorsoResponseDto> create(@Valid @RequestBody CorsoRequestDto request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(corsoService.create(request));
     }
@@ -55,10 +56,13 @@ public class CorsoController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Aggiorna un corso", description = "Aggiorna la configurazione e sincronizza le lezioni non prenotate.")
+    @Operation(summary = "Aggiorna un corso", description = "Sincronizza le lezioni non prenotate. "
+            + "Il cambio istruttore riguarda le lezioni future non annullate ancora affidate al precedente titolare, "
+            + "anche se prenotate, senza sovrascrivere rinunce o sostituzioni.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Corso aggiornato"),
             @ApiResponse(responseCode = "400", description = "Configurazione del corso non valida"),
-            @ApiResponse(responseCode = "404", description = "Corso non trovato") })
+            @ApiResponse(responseCode = "404", description = "Corso o istruttore non trovato"),
+            @ApiResponse(responseCode = "409", description = "Modifica concorrente di una lezione") })
     public ResponseEntity<CorsoResponseDto> update(@PathVariable Long id,
             @Valid @RequestBody CorsoRequestDto request) {
         return ResponseEntity.ok(corsoService.update(id, request));

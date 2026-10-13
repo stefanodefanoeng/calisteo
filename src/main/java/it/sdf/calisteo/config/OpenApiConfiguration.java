@@ -21,16 +21,18 @@ public class OpenApiConfiguration {
                         .title("Calisteo API")
                         .version("v1")
                         .description(
-                                "API REST per la gestione di utenti, abbonamenti, corsi e allenamenti della palestra."))
+                                "API REST per la gestione di utenti, abbonamenti, corsi e allenamenti della palestra. "
+                                        + "Gli ID istruttore sono validati per ruolo e associazione, ma non autenticano "
+                                        + "il chiamante: autenticazione e autorizzazione non sono ancora implementate."))
                 .tags(List.of(
-                        new Tag().name("Utenti").description("Gestione dei clienti e degli amministratori."),
+                        new Tag().name("Utenti").description("Gestione di clienti, istruttori e amministratori."),
                         new Tag().name("Abbonamenti").description("Gestione degli abbonamenti e del relativo stato."),
                         new Tag().name("Pagamenti").description("Registrazione e consultazione dei pagamenti."),
                         new Tag().name("Tariffe").description("Gestione del listino delle tariffe di abbonamento."),
                         new Tag().name("Corsi").description("Gestione della configurazione dei corsi ricorrenti."),
                         new Tag().name("Lezioni").description("Gestione delle singole lezioni pianificate."),
                         new Tag().name("Prenotazioni").description("Gestione delle prenotazioni delle lezioni."),
-                        new Tag().name("Schede allenamento").description("Gestione delle schede assegnate ai clienti."),
+                        new Tag().name("Schede allenamento").description("Bozze e schede create dagli istruttori per i clienti."),
                         new Tag().name("Esercizi").description("Consultazione e gestione del catalogo degli esercizi."),
                         new Tag().name("Esercizi scheda")
                                 .description("Gestione degli esercizi configurati nelle schede.")));

@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface CorsoRepository extends JpaRepository<Corso, Long> {
 
     List<Corso> findByAttivoTrue();
+
+    boolean existsByIstruttoreId(Long istruttoreId);
 }

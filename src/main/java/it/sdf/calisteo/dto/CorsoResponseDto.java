@@ -21,6 +21,7 @@ public class CorsoResponseDto {
     private LocalTime oraFine;
     private Set<GiornoSettimana> giorniSettimana;
     private Boolean attivo;
+    private Long istruttoreId;
     private LocalDateTime created;
     private LocalDateTime updated;
 
@@ -118,6 +119,14 @@ public class CorsoResponseDto {
 
     public Boolean getAttivo() {
         return attivo;
+    }
+
+    public Long getIstruttoreId() {
+        return istruttoreId;
+    }
+
+    public void setIstruttoreId(Long istruttoreId) {
+        this.istruttoreId = istruttoreId;
     }
 
     public void setAttivo(Boolean attivo) {

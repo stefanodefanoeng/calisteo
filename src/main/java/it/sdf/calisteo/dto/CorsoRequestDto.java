@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -37,6 +38,10 @@ public class CorsoRequestDto {
     private Set<GiornoSettimana> giorniSettimana;
     @NotNull
     private Boolean attivo;
+    @NotNull
+    @Positive
+    @Schema(description = "ID di un utente con ruolo ISTRUTTORE. Non autentica il chiamante.")
+    private Long istruttoreId;
 
     public CorsoRequestDto() {
     }
@@ -121,6 +126,14 @@ public class CorsoRequestDto {
 
     public Boolean getAttivo() {
         return attivo;
+    }
+
+    public Long getIstruttoreId() {
+        return istruttoreId;
+    }
+
+    public void setIstruttoreId(Long istruttoreId) {
+        this.istruttoreId = istruttoreId;
     }
 
     public void setAttivo(Boolean attivo) {

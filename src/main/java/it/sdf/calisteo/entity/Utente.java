@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Rappresenta un cliente o un amministratore della palestra; ad esempio, un
+ * Rappresenta un cliente, istruttore o amministratore della palestra; ad esempio, un
  * cliente può avere abbonamenti e prenotazioni.
  */
 @Entity

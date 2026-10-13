@@ -122,7 +122,7 @@ public class AbbonamentoService {
         Utente utente = utenteRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Utente non trovato: " + id));
         if (utente.getRuolo() != Ruolo.CLIENTE) {
-            throw new IllegalArgumentException("Un amministratore non può possedere abbonamenti");
+            throw new IllegalArgumentException("Solo un cliente può possedere abbonamenti");
         }
         return utente;
     }

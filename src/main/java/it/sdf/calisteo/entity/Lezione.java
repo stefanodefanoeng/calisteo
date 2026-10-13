@@ -6,6 +6,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Column;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -38,6 +39,13 @@ public class Lezione extends BaseEntity {
     @JoinColumn(name = "corso_id", nullable = false)
     private Corso corso;
 
+    @ManyToOne
+    @JoinColumn(name = "istruttore_id")
+    private Utente istruttore;
+
+    @Version
+    private long versione;
+
     @OneToMany(mappedBy = "lezione")
     private List<PrenotazioneLezione> prenotazioni = new ArrayList<>();
 
@@ -52,6 +60,7 @@ public class Lezione extends BaseEntity {
         this.maxPartecipanti = maxPartecipanti;
         this.annullata = annullata;
         this.corso = corso;
+        this.istruttore = corso == null ? null : corso.getIstruttore();
     }
 
     public LocalDate getDataLezione() {
@@ -104,6 +113,14 @@ public class Lezione extends BaseEntity {
 
     public List<PrenotazioneLezione> getPrenotazioni() {
         return prenotazioni;
+    }
+
+    public Utente getIstruttore() {
+        return istruttore;
+    }
+
+    public void setIstruttore(Utente istruttore) {
+        this.istruttore = istruttore;
     }
 
     public void setPrenotazioni(List<PrenotazioneLezione> prenotazioni) {

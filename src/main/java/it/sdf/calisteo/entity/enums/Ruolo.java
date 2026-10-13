@@ -6,5 +6,6 @@ package it.sdf.calisteo.entity.enums;
  */
 public enum Ruolo {
     CLIENTE,
+    ISTRUTTORE,
     AMMINISTRATORE
 }

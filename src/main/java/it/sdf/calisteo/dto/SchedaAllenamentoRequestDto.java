@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 /** Dati richiesti per creare o aggiornare una scheda di allenamento. */
-@Schema(name = "SchedaAllenamentoRequest", description = "Dati in ingresso per assegnare una scheda di allenamento a un cliente.")
+@Schema(name = "SchedaAllenamentoRequest", description = "Creazione di bozze e assegnazione a clienti. L'autore non cambia negli aggiornamenti.")
 public class SchedaAllenamentoRequestDto {
 
     @NotBlank
@@ -22,9 +22,13 @@ public class SchedaAllenamentoRequestDto {
     private LocalDate dataCreazione;
     @NotNull
     private Boolean attiva;
+    @Positive
+    @Schema(description = "Cliente destinatario; opzionale solo se attiva=false.")
+    private Long utenteId;
     @NotNull
     @Positive
-    private Long utenteId;
+    @Schema(description = "Autore ISTRUTTORE, obbligatorio e immutabile. Non autentica il chiamante.")
+    private Long istruttoreId;
 
     public SchedaAllenamentoRequestDto() {
     }
@@ -72,6 +76,14 @@ public class SchedaAllenamentoRequestDto {
 
     public Long getUtenteId() {
         return utenteId;
+    }
+
+    public Long getIstruttoreId() {
+        return istruttoreId;
+    }
+
+    public void setIstruttoreId(Long istruttoreId) {
+        this.istruttoreId = istruttoreId;
     }
 
     public void setUtenteId(Long utenteId) {

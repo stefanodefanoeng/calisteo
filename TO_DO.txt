@@ -1,0 +1,57 @@
+Sto sviluppando Calisteo, un’applicazione didattica REST per la gestione di una palestra e dei suoi personal trainer. Vorrei ricevere consigli proporzionati a un progetto semplice, evitando architetture o dipendenze non necessarie.
+
+TECNOLOGIE
+- Java 25
+- Spring Boot 4.1.1
+- Maven
+- Spring MVC
+- Spring Data JPA / Hibernate
+- SQLite locale nel file ./data/calisteo.db
+- Jakarta Bean Validation
+- SpringDoc OpenAPI e Swagger UI
+
+ARCHITETTURA ATTUALE
+Il progetto è organizzato in package per responsabilità:
+- entity: entità JPA e relativi enum; le entità ereditano da BaseEntity, che contiene id, created e updated.
+- repository: interfacce Spring Data basate su JpaRepository.
+- service: una classe concreta per funzionalità, con operazioni CRUD, regole applicative e conversione manuale Entity/DTO. Non esistono più interfacce Service separate, classi ServiceImpl o mapper dedicati.
+- controller: controller REST che espongono i DTO, non direttamente le Entity.
+- dto: DTO Request e Response appiattiti nello stesso package.
+- exception: eccezioni applicative e gestione globale degli errori REST.
+- config: configurazione OpenAPI.
+
+Il package base è it.sdf.calisteo.
+
+DOMINIO
+Le entità principali sono:
+- Utente: dati anagrafici, email, password, ruolo, stato e data di registrazione.
+- TariffaAbbonamento: offerta commerciale del listino con prezzo e durata.
+- Abbonamento: associa utente e tariffa; conserva stato e importi pagati/residui.
+- Pagamento: versamento associato ad abbonamento e tariffa, con prezzo tariffario storicizzato.
+- Corso: configurazione ricorrente di un’attività, inclusi giorni, periodo, orari e capienza.
+- Lezione: singola occorrenza di un corso, con capienza e flag di annullamento.
+- PrenotazioneLezione: associa un utente a una lezione.
+- SchedaAllenamento: programma assegnato a un utente.
+- Esercizio: catalogo degli esercizi.
+- AllenamentoEsercizio: esercizio, ordine e prescrizioni inseriti in una scheda.
+
+BaseEntity fornisce identificativo e timestamp di audit. Le relazioni JPA modellano, tra le altre, utente-abbonamenti, corso-lezioni, lezione-prenotazioni e scheda-esercizi.
+
+FUNZIONALITÀ PRESENTI
+- Endpoint CRUD REST per le entità, con prefisso /api.
+- Request DTO validati tramite Jakarta Bean Validation e @Valid nei controller.
+- Service che applicano alcune regole, tra cui unicità email, esclusività degli abbonamenti attivi/sospesi, controlli sulle prenotazioni e sulle schede attive, importi aggiornati dai pagamenti e generazione di lezioni dalla configurazione di un corso.
+- Cancellazione tariffa tramite disattivazione e abbonamento mantenuto nello storico come scaduto.
+- Gestione globale degli errori REST.
+- Documentazione OpenAPI; Swagger UI è disponibile su /swagger-ui.html e la specifica JSON su /v3/api-docs.
+- Compilazione e test di contesto sono stati eseguiti con successo in precedenza.
+
+LIMITI E FUNZIONALITÀ NON ANCORA IMPLEMENTATE
+- Non è presente Spring Security: non esistono login, autenticazione o autorizzazione effettivi.
+- Nell’enum Ruolo attuale risultano CLIENTE e AMMINISTRATORE. Il ruolo ISTRUTTORE è un’idea futura, non va considerato già implementato.
+- Non c’è ancora un frontend.
+- L’associazione degli istruttori a corsi, lezioni e schede e le autorizzazioni conseguenti sono da progettare.
+- La password è presente nei dati utente, ma non va esposta nelle response; hashing e flusso di autenticazione devono essere progettati prima di un uso reale.
+
+OBIETTIVO FUTURO
+Vorrei sviluppare un frontend con login e pannelli differenti per amministratore, cliente e istruttore. Prima di implementare questa parte, voglio definire un’architettura didattica e mantenibile, con autenticazione e autorizzazioni applicate dal backend e controllo della proprietà dei dati.

@@ -16,6 +16,8 @@ public class LezioneResponseDto {
     private Integer maxPartecipanti;
     private Boolean annullata;
     private Long corsoId;
+    @Schema(description = "Istruttore assegnato; null dopo rinuncia. Una lezione disponibile non e' annullata.")
+    private Long istruttoreId;
     private LocalDateTime created;
     private LocalDateTime updated;
 
@@ -85,6 +87,14 @@ public class LezioneResponseDto {
 
     public Long getCorsoId() {
         return corsoId;
+    }
+
+    public Long getIstruttoreId() {
+        return istruttoreId;
+    }
+
+    public void setIstruttoreId(Long istruttoreId) {
+        this.istruttoreId = istruttoreId;
     }
 
     public void setCorsoId(Long corsoId) {

@@ -30,9 +30,13 @@ public class SchedaAllenamento extends BaseEntity {
     @Column(nullable = false)
     private Boolean attiva;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "utente_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "utente_id")
     private Utente utente;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "istruttore_id", nullable = false, updatable = false)
+    private Utente istruttore;
 
     @OneToMany(mappedBy = "schedaAllenamento")
     private List<AllenamentoEsercizio> esercizi = new ArrayList<>();
@@ -91,6 +95,14 @@ public class SchedaAllenamento extends BaseEntity {
 
     public List<AllenamentoEsercizio> getEsercizi() {
         return esercizi;
+    }
+
+    public Utente getIstruttore() {
+        return istruttore;
+    }
+
+    public void setIstruttore(Utente istruttore) {
+        this.istruttore = istruttore;
     }
 
     public void setEsercizi(List<AllenamentoEsercizio> esercizi) {

@@ -44,7 +44,8 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
     }
 
-    @ExceptionHandler({ IllegalStateException.class, org.springframework.dao.DataIntegrityViolationException.class })
+    @ExceptionHandler({ IllegalStateException.class, org.springframework.dao.DataIntegrityViolationException.class,
+            org.springframework.dao.ConcurrencyFailureException.class })
     public ResponseEntity<Map<String, Object>> handleConflict(Exception exception, HttpServletRequest request) {
         return buildResponse(HttpStatus.CONFLICT, exception.getMessage(), request);
     }

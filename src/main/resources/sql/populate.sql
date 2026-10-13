@@ -1,5 +1,6 @@
 -- Dati dimostrativi per tutte le tabelle del progetto Calisteo (SQLite).
--- Eseguire dopo l'inizializzazione dello schema JPA, su tabelle VUOTE.
+-- Eseguire dopo l'inizializzazione del NUOVO schema JPA, su tabelle VUOTE.
+-- Include istruttori, una lezione disponibile e una scheda in bozza.
 -- Lo script non cancella dati: se trova record esistenti, esegue ROLLBACK.
 -- Il client SQL deve interrompere l'esecuzione al primo errore.
 -- Il savepoint funziona anche se il client ha gia' aperto una transazione.
@@ -78,7 +79,7 @@ SELECT date('now', 'localtime'),
         ) THEN 0
         ELSE 1
     END;
--- 1. Utenti: un amministratore e tre clienti. Tutte le registrazioni
+-- 1. Utenti: un amministratore, tre clienti e due istruttori. Le registrazioni
 -- precedono acquisti, pagamenti, prenotazioni e creazione delle schede.
 WITH dati(
     id,
@@ -124,6 +125,24 @@ WITH dati(
             'DemoLuca2026!',
             'CLIENTE',
             '-150 days'
+        ),
+        (
+            5,
+            'Anna',
+            'Verdi',
+            'anna.verdi@example.com',
+            'DemoAnna2026!',
+            'ISTRUTTORE',
+            '-240 days'
+        ),
+        (
+            6,
+            'Paolo',
+            'Neri',
+            'paolo.neri@example.com',
+            'DemoPaolo2026!',
+            'ISTRUTTORE',
+            '-240 days'
         )
 )
 INSERT INTO utenti (
@@ -290,6 +309,7 @@ WITH dati(id, nome, descrizione, capienza, inizio, fine) AS (
 )
 INSERT INTO corsi (
         id,
+        istruttore_id,
         nome,
         descrizione,
         max_partecipanti,
@@ -302,6 +322,7 @@ INSERT INTO corsi (
         updated
     )
 SELECT id,
+    CASE WHEN id = 2 THEN 6 ELSE 5 END,
     nome,
     descrizione,
     capienza,
@@ -529,6 +550,7 @@ SET importo_totale_pagato = (
         )
     );
 -- 7. Lezioni: un appuntamento passato e uno futuro per ogni corso.
+-- La lezione 2 e' disponibile dopo rinuncia, con prenotazioni conservate.
 -- 'weekday N' usa 0=domenica, 1=lunedi, ..., 6=sabato.
 -- Passate: tra 8 e 2 giorni fa; future: tra 1 e 7 giorni da oggi.
 WITH dati(id, corso, distanza, giorno) AS (
@@ -542,6 +564,8 @@ WITH dati(id, corso, distanza, giorno) AS (
 INSERT INTO lezioni (
         id,
         corso_id,
+        istruttore_id,
+        versione,
         data_lezione,
         ora_inizio,
         ora_fine,
@@ -552,6 +576,8 @@ INSERT INTO lezioni (
     )
 SELECT d.id,
     c.id,
+    CASE WHEN d.id = 2 THEN NULL ELSE c.istruttore_id END,
+    0,
     CAST(
         strftime('%s', date(oggi, distanza, giorno)) AS INTEGER
     ) * 1000,
@@ -622,7 +648,7 @@ SELECT id,
         ELSE istante
     END
 FROM prenotazioni;
--- 9. Schede: una sola scheda attiva per ciascun cliente.
+-- 9. Schede: una sola scheda attiva per cliente e una bozza senza destinatario.
 WITH dati(id, utente, titolo, descrizione) AS (
     VALUES (
             1,
@@ -641,11 +667,18 @@ WITH dati(id, utente, titolo, descrizione) AS (
             4,
             'Condizionamento generale - Luca',
             'Due sedute settimanali, abbinate al functional training.'
+        ),
+        (
+            4,
+            NULL,
+            'Bozza forza',
+            'Scheda da completare e assegnare a un cliente.'
         )
 )
 INSERT INTO schede_allenamento (
         id,
         utente_id,
+        istruttore_id,
         titolo,
         descrizione,
         data_creazione,
@@ -655,12 +688,13 @@ INSERT INTO schede_allenamento (
     )
 SELECT id,
     utente,
+    CASE WHEN id = 3 THEN 6 ELSE 5 END,
     titolo,
     descrizione,
     CAST(
         strftime('%s', date(oggi, '-21 days')) AS INTEGER
     ) * 1000,
-    1,
+    CASE WHEN utente IS NULL THEN 0 ELSE 1 END,
     CAST(
         strftime('%s', date(oggi, '-21 days') || ' 10:00:00') AS INTEGER
     ) * 1000,
@@ -669,7 +703,7 @@ SELECT id,
     ) * 1000
 FROM dati
     CROSS JOIN _calisteo_seed;
--- 10. Esercizi delle schede: tre per scheda, ordine univoco a partire da 1.
+-- 10. Esercizi: tre per scheda assegnata; la bozza non ha ancora esercizi.
 -- Gli stessi esercizi possono essere riutilizzati in schede diverse.
 WITH dati(
     id,

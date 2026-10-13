@@ -23,9 +23,9 @@ DELETE FROM abbonamenti;
 DELETE FROM schede_allenamento;
 DELETE FROM lezioni;
 DELETE FROM corso_giorni_settimana;
--- Radici: tutti i riferimenti applicativi sono stati rimossi.
-DELETE FROM utenti;
+-- I corsi referenziano gli istruttori: eliminarli prima degli utenti.
 DELETE FROM corsi;
+DELETE FROM utenti;
 DELETE FROM tariffe_abbonamento;
 DELETE FROM esercizi;
 RELEASE SAVEPOINT calisteo_cleanup;

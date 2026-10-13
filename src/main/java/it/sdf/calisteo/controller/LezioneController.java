@@ -2,6 +2,7 @@ package it.sdf.calisteo.controller;
 
 import it.sdf.calisteo.dto.LezioneRequestDto;
 import it.sdf.calisteo.dto.LezioneResponseDto;
+import it.sdf.calisteo.dto.IstruttoreLezioneRequestDto;
 import it.sdf.calisteo.service.LezioneService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -32,7 +33,7 @@ public class LezioneController {
     }
 
     @PostMapping
-    @Operation(summary = "Crea una lezione")
+    @Operation(summary = "Crea una lezione", description = "Eredita l'istruttore del corso.")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Lezione creata"),
             @ApiResponse(responseCode = "400", description = "Dati della lezione non validi"),
             @ApiResponse(responseCode = "404", description = "Corso non trovato") })
@@ -55,8 +56,42 @@ public class LezioneController {
         return ResponseEntity.ok(lezioneService.getAll());
     }
 
+    @GetMapping("/disponibili")
+    @Operation(summary = "Elenca le lezioni disponibili",
+            description = "Lezioni senza istruttore, non annullate e non ancora iniziate.")
+    public ResponseEntity<List<LezioneResponseDto>> getDisponibili() {
+        return ResponseEntity.ok(lezioneService.getDisponibili());
+    }
+
+    @PostMapping("/{id}/rinuncia")
+    @Operation(summary = "Rinuncia a una propria lezione",
+            description = "Rimuove l'istruttore senza annullare la lezione o cambiare le prenotazioni. "
+                    + "Consentita solo prima dell'inizio. L'ID dichiarato non autentica il chiamante.")
+    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Lezione resa disponibile"),
+            @ApiResponse(responseCode = "400", description = "ID o ruolo istruttore non valido"),
+            @ApiResponse(responseCode = "404", description = "Lezione o istruttore non trovato"),
+            @ApiResponse(responseCode = "409", description = "Istruttore non titolare, lezione annullata o iniziata") })
+    public ResponseEntity<LezioneResponseDto> rinuncia(@PathVariable Long id,
+            @Valid @RequestBody IstruttoreLezioneRequestDto request) {
+        return ResponseEntity.ok(lezioneService.rinuncia(id, request));
+    }
+
+    @PostMapping("/{id}/presa-in-carico")
+    @Operation(summary = "Prende in carico una lezione disponibile",
+            description = "Assegna un istruttore a una lezione non annullata e non ancora iniziata. "
+                    + "Conserva le prenotazioni. L'ID dichiarato non autentica il chiamante.")
+    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Lezione assegnata"),
+            @ApiResponse(responseCode = "400", description = "ID o ruolo istruttore non valido"),
+            @ApiResponse(responseCode = "404", description = "Lezione o istruttore non trovato"),
+            @ApiResponse(responseCode = "409", description = "Lezione assegnata, annullata o iniziata") })
+    public ResponseEntity<LezioneResponseDto> prendiInCarico(@PathVariable Long id,
+            @Valid @RequestBody IstruttoreLezioneRequestDto request) {
+        return ResponseEntity.ok(lezioneService.prendiInCarico(id, request));
+    }
+
     @PutMapping("/{id}")
-    @Operation(summary = "Aggiorna una lezione")
+    @Operation(summary = "Aggiorna una lezione",
+            description = "Non modifica l'istruttore assegnato; usare rinuncia e presa in carico.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Lezione aggiornata"),
             @ApiResponse(responseCode = "400", description = "Dati o capienza non validi"),
             @ApiResponse(responseCode = "404", description = "Lezione o corso non trovati") })

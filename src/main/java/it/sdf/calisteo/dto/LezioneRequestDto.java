@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 /** Dati richiesti per creare o aggiornare una singola lezione. */
-@Schema(name = "LezioneRequest", description = "Dati in ingresso per programmare una singola lezione di un corso.")
+@Schema(name = "LezioneRequest", description = "Alla creazione eredita l'istruttore del corso; l'aggiornamento non cambia l'assegnazione.")
 public class LezioneRequestDto {
 
     @NotNull

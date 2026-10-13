@@ -5,6 +5,9 @@ import it.sdf.calisteo.dto.UtenteResponseDto;
 import it.sdf.calisteo.entity.Utente;
 import it.sdf.calisteo.entity.enums.Ruolo;
 import it.sdf.calisteo.repository.AbbonamentoRepository;
+import it.sdf.calisteo.repository.CorsoRepository;
+import it.sdf.calisteo.repository.LezioneRepository;
+import it.sdf.calisteo.repository.SchedaAllenamentoRepository;
 import it.sdf.calisteo.repository.PrenotazioneLezioneRepository;
 import it.sdf.calisteo.repository.UtenteRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -18,12 +21,19 @@ public class UtenteService {
     private final UtenteRepository utenteRepository;
     private final AbbonamentoRepository abbonamentoRepository;
     private final PrenotazioneLezioneRepository prenotazioneRepository;
+    private final CorsoRepository corsoRepository;
+    private final LezioneRepository lezioneRepository;
+    private final SchedaAllenamentoRepository schedaRepository;
 
     public UtenteService(UtenteRepository utenteRepository, AbbonamentoRepository abbonamentoRepository,
-            PrenotazioneLezioneRepository prenotazioneRepository) {
+            PrenotazioneLezioneRepository prenotazioneRepository, CorsoRepository corsoRepository,
+            LezioneRepository lezioneRepository, SchedaAllenamentoRepository schedaRepository) {
         this.utenteRepository = utenteRepository;
         this.abbonamentoRepository = abbonamentoRepository;
         this.prenotazioneRepository = prenotazioneRepository;
+        this.corsoRepository = corsoRepository;
+        this.lezioneRepository = lezioneRepository;
+        this.schedaRepository = schedaRepository;
     }
 
     @Transactional
@@ -37,11 +47,10 @@ public class UtenteService {
         Utente entity = requireUtente(id);
         validateEmail(request, id);
         Utente updated = toEntity(request);
-        if (updated.getRuolo() == Ruolo.AMMINISTRATORE
-                && (!abbonamentoRepository.findByUtenteId(id).isEmpty()
-                        || !prenotazioneRepository.findByUtenteId(id).isEmpty())) {
-            throw new IllegalStateException(
-                    "Un utente con abbonamenti o prenotazioni non può diventare amministratore");
+        if (updated.getRuolo() != entity.getRuolo()) {
+            if (hasClienteReferences(id) || hasIstruttoreReferences(id)) {
+                throw new IllegalStateException("Non è possibile cambiare ruolo a un utente con associazioni esistenti");
+            }
         }
         entity.setNome(updated.getNome());
         entity.setCognome(updated.getCognome());
@@ -55,7 +64,11 @@ public class UtenteService {
 
     @Transactional
     public void delete(Long id) {
-        utenteRepository.delete(requireUtente(id));
+        Utente entity = requireUtente(id);
+        if (hasClienteReferences(id) || hasIstruttoreReferences(id)) {
+            throw new IllegalStateException("Non è possibile eliminare un utente con associazioni esistenti");
+        }
+        utenteRepository.delete(entity);
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +84,18 @@ public class UtenteService {
     private Utente requireUtente(Long id) {
         return utenteRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Utente non trovato: " + id));
+    }
+
+    private boolean hasClienteReferences(Long id) {
+        return !abbonamentoRepository.findByUtenteId(id).isEmpty()
+                || !prenotazioneRepository.findByUtenteId(id).isEmpty()
+                || schedaRepository.existsByUtenteId(id);
+    }
+
+    private boolean hasIstruttoreReferences(Long id) {
+        return corsoRepository.existsByIstruttoreId(id)
+                || lezioneRepository.existsByIstruttoreId(id)
+                || schedaRepository.existsByIstruttoreId(id);
     }
 
     private Utente toEntity(UtenteRequestDto request) {

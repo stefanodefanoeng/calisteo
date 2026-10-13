@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/utenti")
-@Tag(name = "Utenti", description = "Gestione dei clienti e degli amministratori")
+@Tag(name = "Utenti", description = "Gestione di clienti, istruttori e amministratori")
 public class UtenteController {
 
     private final UtenteService utenteService;
@@ -56,7 +56,8 @@ public class UtenteController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Aggiorna un utente")
+    @Operation(summary = "Aggiorna un utente",
+            description = "Non consente cambi ruolo quando esistono associazioni come cliente o istruttore.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Utente aggiornato"),
             @ApiResponse(responseCode = "400", description = "Richiesta non valida"),
             @ApiResponse(responseCode = "404", description = "Utente non trovato"),
