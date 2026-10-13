@@ -3,6 +3,8 @@ package it.sdf.calisteo.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import it.sdf.calisteo.entity.enums.StatoPrenotazione;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 /** Dati restituiti dall'API per una prenotazione di lezione. */
 @Schema(name = "PrenotazioneLezioneResponse", description = "Dettaglio della prenotazione, del cliente e della lezione associati.")
@@ -13,6 +15,11 @@ public class PrenotazioneLezioneResponseDto {
     private StatoPrenotazione stato;
     private Long utenteId;
     private Long lezioneId;
+    private LocalDate dataLezione;
+    private LocalTime oraInizio;
+    private LocalTime oraFine;
+    private Long corsoId;
+    private String nomeCorso;
     private LocalDateTime created;
     private LocalDateTime updated;
 
@@ -64,6 +71,46 @@ public class PrenotazioneLezioneResponseDto {
 
     public Long getLezioneId() {
         return lezioneId;
+    }
+
+    public LocalDate getDataLezione() {
+        return dataLezione;
+    }
+
+    public void setDataLezione(LocalDate dataLezione) {
+        this.dataLezione = dataLezione;
+    }
+
+    public LocalTime getOraInizio() {
+        return oraInizio;
+    }
+
+    public void setOraInizio(LocalTime oraInizio) {
+        this.oraInizio = oraInizio;
+    }
+
+    public LocalTime getOraFine() {
+        return oraFine;
+    }
+
+    public void setOraFine(LocalTime oraFine) {
+        this.oraFine = oraFine;
+    }
+
+    public Long getCorsoId() {
+        return corsoId;
+    }
+
+    public void setCorsoId(Long corsoId) {
+        this.corsoId = corsoId;
+    }
+
+    public String getNomeCorso() {
+        return nomeCorso;
+    }
+
+    public void setNomeCorso(String nomeCorso) {
+        this.nomeCorso = nomeCorso;
     }
 
     public void setLezioneId(Long lezioneId) {

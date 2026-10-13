@@ -9,5 +9,7 @@ public interface CorsoRepository extends JpaRepository<Corso, Long> {
 
     List<Corso> findByAttivoTrue();
 
+    List<Corso> findByIstruttoreId(Long istruttoreId);
+
     boolean existsByIstruttoreId(Long istruttoreId);
 }

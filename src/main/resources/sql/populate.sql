@@ -10,7 +10,8 @@
 -- Se il controllo iniziale fallisce, ROLLBACK annulla anche la transazione
 -- esterna: eseguire il seed senza altre modifiche pendenti nella sessione.
 -- Non rieseguibile senza svuotare tutte le tabelle applicative.
--- Le password sono esclusivamente dimostrative: non utilizzare in produzione.
+-- Credenziali demo solo per lo sviluppo: tutti gli account usano
+-- DemoCalisteo2026! (hash BCrypt pre-generato). Mai riutilizzare in produzione.
 -- ID espliciti e inserimenti in ordine di dipendenza delle foreign key.
 -- DATE/TIMESTAMP: millisecondi Unix compatibili con il driver SQLite JDBC.
 -- TIME: millisecondi dal 1970-01-01, senza una data di calendario corrente.
@@ -76,6 +77,10 @@ SELECT date('now', 'localtime'),
         OR EXISTS (
             SELECT 1
             FROM allenamento_esercizi
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM auth_refresh_sessions
         ) THEN 0
         ELSE 1
     END;
@@ -95,7 +100,7 @@ WITH dati(
             'Laura',
             'Bianchi',
             'laura.bianchi@example.com',
-            'DemoLaura2026!',
+            '$2a$12$rOvnxrAYjJHcb/pGr.5fqOEpMWdtx.oXH3.66oE60tYtB3429zxNq',
             'AMMINISTRATORE',
             '-240 days'
         ),
@@ -104,7 +109,7 @@ WITH dati(
             'Marco',
             'Rossi',
             'marco.rossi@example.com',
-            'DemoMarco2026!',
+            '$2a$12$rOvnxrAYjJHcb/pGr.5fqOEpMWdtx.oXH3.66oE60tYtB3429zxNq',
             'CLIENTE',
             '-210 days'
         ),
@@ -113,7 +118,7 @@ WITH dati(
             'Giulia',
             'Ferrari',
             'giulia.ferrari@example.com',
-            'DemoGiulia2026!',
+            '$2a$12$rOvnxrAYjJHcb/pGr.5fqOEpMWdtx.oXH3.66oE60tYtB3429zxNq',
             'CLIENTE',
             '-180 days'
         ),
@@ -122,7 +127,7 @@ WITH dati(
             'Luca',
             'Conti',
             'luca.conti@example.com',
-            'DemoLuca2026!',
+            '$2a$12$rOvnxrAYjJHcb/pGr.5fqOEpMWdtx.oXH3.66oE60tYtB3429zxNq',
             'CLIENTE',
             '-150 days'
         ),
@@ -131,7 +136,7 @@ WITH dati(
             'Anna',
             'Verdi',
             'anna.verdi@example.com',
-            'DemoAnna2026!',
+            '$2a$12$rOvnxrAYjJHcb/pGr.5fqOEpMWdtx.oXH3.66oE60tYtB3429zxNq',
             'ISTRUTTORE',
             '-240 days'
         ),
@@ -140,7 +145,7 @@ WITH dati(
             'Paolo',
             'Neri',
             'paolo.neri@example.com',
-            'DemoPaolo2026!',
+            '$2a$12$rOvnxrAYjJHcb/pGr.5fqOEpMWdtx.oXH3.66oE60tYtB3429zxNq',
             'ISTRUTTORE',
             '-240 days'
         )

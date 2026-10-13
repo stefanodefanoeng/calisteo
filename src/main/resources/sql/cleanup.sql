@@ -1,4 +1,4 @@
--- ATTENZIONE: elimina TUTTI i dati dalle 11 tabelle applicative di Calisteo,
+-- ATTENZIONE: elimina TUTTI i dati dalle 12 tabelle applicative di Calisteo,
 -- inclusi i dati demo e quelli inseriti manualmente o tramite API.
 -- Non elimina tabelle, indici o vincoli e non modifica lo schema.
 -- Eseguire sul database SQLite gia' inizializzato dall'applicazione.
@@ -18,6 +18,7 @@ SAVEPOINT calisteo_cleanup;
 DELETE FROM pagamenti;
 DELETE FROM allenamento_esercizi;
 DELETE FROM prenotazioni_lezione;
+DELETE FROM auth_refresh_sessions;
 -- Entita' che dipendono dagli utenti, dalle tariffe o dai corsi.
 DELETE FROM abbonamenti;
 DELETE FROM schede_allenamento;

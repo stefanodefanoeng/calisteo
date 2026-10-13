@@ -19,9 +19,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/schede-allenamento")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Schede allenamento", description = "Gestione delle bozze e delle schede assegnate ai clienti")
 public class SchedaAllenamentoController {
 
@@ -32,6 +35,7 @@ public class SchedaAllenamentoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Crea una scheda di allenamento",
             description = "Richiede un autore ISTRUTTORE. Senza cliente la scheda deve essere non attiva.")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Scheda creata"),
@@ -44,6 +48,7 @@ public class SchedaAllenamentoController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','CLIENTE')")
     @Operation(summary = "Recupera una scheda")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Scheda trovata"),
             @ApiResponse(responseCode = "404", description = "Scheda non trovata") })
@@ -52,6 +57,7 @@ public class SchedaAllenamentoController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','CLIENTE')")
     @Operation(summary = "Elenca le schede")
     @ApiResponse(responseCode = "200", description = "Elenco schede restituito")
     public ResponseEntity<List<SchedaAllenamentoResponseDto>> getAll() {
@@ -59,6 +65,7 @@ public class SchedaAllenamentoController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Aggiorna o assegna una scheda",
             description = "Consente l'assegnazione di una bozza a un CLIENTE. L'istruttore autore e' immutabile. "
                     + "Una sola scheda attiva per cliente.")
@@ -72,6 +79,7 @@ public class SchedaAllenamentoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Elimina una scheda")
     @ApiResponses({ @ApiResponse(responseCode = "204", description = "Scheda eliminata"),
             @ApiResponse(responseCode = "404", description = "Scheda non trovata") })

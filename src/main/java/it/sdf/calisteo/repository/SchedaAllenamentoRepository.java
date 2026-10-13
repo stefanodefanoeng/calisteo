@@ -1,6 +1,7 @@
 package it.sdf.calisteo.repository;
 
 import it.sdf.calisteo.entity.SchedaAllenamento;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
@@ -11,4 +12,8 @@ public interface SchedaAllenamentoRepository extends JpaRepository<SchedaAllenam
     boolean existsByIstruttoreId(Long istruttoreId);
 
     boolean existsByUtenteId(Long utenteId);
+
+    List<SchedaAllenamento> findByIstruttoreIdOrderByCreatedDesc(Long istruttoreId);
+
+    List<SchedaAllenamento> findByUtenteIdAndAttivaTrueOrderByCreatedDesc(Long utenteId);
 }

@@ -19,9 +19,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/corsi")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Corsi", description = "Gestione della configurazione dei corsi ricorrenti")
 public class CorsoController {
 
@@ -32,6 +35,7 @@ public class CorsoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Crea un corso", description = "Registra un corso e genera le lezioni previste dalla pianificazione.")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Corso creato"),
             @ApiResponse(responseCode = "400", description = "Configurazione o ruolo istruttore non valido"),
@@ -41,6 +45,7 @@ public class CorsoController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Recupera un corso")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Corso trovato"),
             @ApiResponse(responseCode = "404", description = "Corso non trovato") })
@@ -49,6 +54,7 @@ public class CorsoController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Elenca i corsi")
     @ApiResponse(responseCode = "200", description = "Elenco corsi restituito")
     public ResponseEntity<List<CorsoResponseDto>> getAll() {
@@ -56,9 +62,9 @@ public class CorsoController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Aggiorna un corso", description = "Sincronizza le lezioni non prenotate. "
-            + "Il cambio istruttore riguarda le lezioni future non annullate ancora affidate al precedente titolare, "
-            + "anche se prenotate, senza sovrascrivere rinunce o sostituzioni.")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
+    @Operation(summary = "Aggiorna un corso", description = "Aggiorna esclusivamente un corso dell'istruttore autenticato. "
+            + "Il titolare non può essere trasferito; le lezioni già assegnate a un sostituto restano invariate.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Corso aggiornato"),
             @ApiResponse(responseCode = "400", description = "Configurazione del corso non valida"),
             @ApiResponse(responseCode = "404", description = "Corso o istruttore non trovato"),
@@ -69,6 +75,7 @@ public class CorsoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Elimina un corso")
     @ApiResponses({ @ApiResponse(responseCode = "204", description = "Corso eliminato"),
             @ApiResponse(responseCode = "404", description = "Corso non trovato"),

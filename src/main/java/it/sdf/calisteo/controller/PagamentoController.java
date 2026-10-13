@@ -19,9 +19,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/pagamenti")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Pagamenti", description = "Registrazione e consultazione dei pagamenti")
 public class PagamentoController {
 
@@ -32,6 +35,7 @@ public class PagamentoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Registra un pagamento", description = "Registra un versamento e aggiorna gli importi dell'abbonamento.")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Pagamento registrato"),
             @ApiResponse(responseCode = "400", description = "Importo o richiesta non validi"),
@@ -42,6 +46,7 @@ public class PagamentoController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Recupera un pagamento")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Pagamento trovato"),
             @ApiResponse(responseCode = "404", description = "Pagamento non trovato") })
@@ -50,6 +55,7 @@ public class PagamentoController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Elenca i pagamenti")
     @ApiResponse(responseCode = "200", description = "Elenco pagamenti restituito")
     public ResponseEntity<List<PagamentoResponseDto>> getAll() {
@@ -57,6 +63,7 @@ public class PagamentoController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Aggiorna un pagamento")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Pagamento aggiornato"),
             @ApiResponse(responseCode = "400", description = "Richiesta non valida"),
@@ -68,6 +75,7 @@ public class PagamentoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Elimina un pagamento", description = "Rimuove il versamento e ricalcola gli importi dell'abbonamento.")
     @ApiResponses({ @ApiResponse(responseCode = "204", description = "Pagamento eliminato"),
             @ApiResponse(responseCode = "404", description = "Pagamento non trovato") })

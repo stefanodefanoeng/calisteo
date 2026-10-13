@@ -2,6 +2,7 @@ package it.sdf.calisteo.service;
 
 import it.sdf.calisteo.dto.CorsoRequestDto;
 import it.sdf.calisteo.dto.CorsoResponseDto;
+import it.sdf.calisteo.dto.CorsoPubblicoResponseDto;
 import it.sdf.calisteo.entity.Corso;
 import it.sdf.calisteo.entity.Lezione;
 import it.sdf.calisteo.entity.Utente;
@@ -33,8 +34,10 @@ public class CorsoService {
     @Transactional
     public CorsoResponseDto create(CorsoRequestDto request) {
         validateRequest(request);
+        Long istruttoreId = AuthenticatedActor.requireId();
+        validateActorId(request.getIstruttoreId(), istruttoreId);
         Corso entity = toEntity(request);
-        entity.setIstruttore(istruttoreService.requireIstruttore(request.getIstruttoreId()));
+        entity.setIstruttore(istruttoreService.requireIstruttore(istruttoreId));
         Corso corso = corsoRepository.save(entity);
         generateLessons(corso);
         return toResponseDto(corso);
@@ -42,13 +45,9 @@ public class CorsoService {
 
     @Transactional
     public CorsoResponseDto update(Long id, CorsoRequestDto request) {
-        Corso entity = requireCorso(id);
+        Corso entity = requireOwnedCorso(id);
         validateRequest(request);
-        Utente istruttore = istruttoreService.requireIstruttore(request.getIstruttoreId());
-        Long precedenteIstruttoreId = entity.getIstruttore().getId();
-        if (!precedenteIstruttoreId.equals(istruttore.getId())) {
-            propagateIstruttore(entity.getId(), precedenteIstruttoreId, istruttore);
-        }
+        validateActorId(request.getIstruttoreId(), AuthenticatedActor.requireId());
         Corso updated = toEntity(request);
         entity.setNome(updated.getNome());
         entity.setDescrizione(updated.getDescrizione());
@@ -59,7 +58,6 @@ public class CorsoService {
         entity.setOraFine(updated.getOraFine());
         entity.setGiorniSettimana(updated.getGiorniSettimana());
         entity.setAttivo(updated.getAttivo());
-        entity.setIstruttore(istruttore);
         Corso saved = corsoRepository.save(entity);
         generateLessons(saved);
         return toResponseDto(saved);
@@ -67,22 +65,41 @@ public class CorsoService {
 
     @Transactional
     public void delete(Long id) {
-        corsoRepository.delete(requireCorso(id));
+        corsoRepository.delete(requireOwnedCorso(id));
     }
 
     @Transactional(readOnly = true)
     public CorsoResponseDto getById(Long id) {
-        return toResponseDto(requireCorso(id));
+        return toResponseDto(requireOwnedCorso(id));
     }
 
     @Transactional(readOnly = true)
     public List<CorsoResponseDto> getAll() {
-        return corsoRepository.findAll().stream().map(this::toResponseDto).toList();
+        return corsoRepository.findByIstruttoreId(AuthenticatedActor.requireId())
+                .stream().map(this::toResponseDto).toList();
     }
 
-    private Corso requireCorso(Long id) {
-        return corsoRepository.findById(id)
+    @Transactional(readOnly = true)
+    public List<CorsoPubblicoResponseDto> getPublicActiveCourses() {
+        return corsoRepository.findByAttivoTrue().stream().map(corso -> new CorsoPubblicoResponseDto(
+                corso.getId(), corso.getNome(), corso.getDescrizione(), corso.getDataInizio(),
+                corso.getDataFine(), corso.getOraInizio(), corso.getOraFine(), corso.getGiorniSettimana(),
+                corso.getMaxPartecipanti())).toList();
+    }
+
+    private Corso requireOwnedCorso(Long id) {
+        Corso corso = corsoRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Corso non trovato: " + id));
+        if (!corso.getIstruttore().getId().equals(AuthenticatedActor.requireId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Il corso non appartiene all'istruttore");
+        }
+        return corso;
+    }
+
+    private void validateActorId(Long declaredId, Long actorId) {
+        if (declaredId != null && !declaredId.equals(actorId)) {
+            throw new org.springframework.security.access.AccessDeniedException("ID istruttore non coerente con l'account autenticato");
+        }
     }
 
     private void validateRequest(CorsoRequestDto request) {
@@ -90,25 +107,12 @@ public class CorsoService {
                 || request.getMaxPartecipanti() == null || request.getDataInizio() == null
                 || request.getDataFine() == null || request.getOraInizio() == null
                 || request.getOraFine() == null || request.getGiorniSettimana() == null
-                || request.getGiorniSettimana().isEmpty() || request.getAttivo() == null
-                || request.getIstruttoreId() == null) {
+                || request.getGiorniSettimana().isEmpty() || request.getAttivo() == null) {
             throw new IllegalArgumentException("Dati obbligatori del corso mancanti");
         }
         if (request.getMaxPartecipanti() <= 0 || request.getDataFine().isBefore(request.getDataInizio())
                 || !request.getOraFine().isAfter(request.getOraInizio())) {
             throw new IllegalArgumentException("Date, orari o capienza del corso non validi");
-        }
-    }
-
-    private void propagateIstruttore(Long corsoId, Long precedenteIstruttoreId, Utente istruttore) {
-        LocalDateTime adesso = LocalDateTime.now();
-        for (Lezione lezione : lezioneRepository.findByCorsoId(corsoId)) {
-            if (!Boolean.TRUE.equals(lezione.getAnnullata())
-                    && lezione.getDataLezione().atTime(lezione.getOraInizio()).isAfter(adesso)
-                    && lezione.getIstruttore() != null
-                    && precedenteIstruttoreId.equals(lezione.getIstruttore().getId())) {
-                lezione.setIstruttore(istruttore);
-            }
         }
     }
 

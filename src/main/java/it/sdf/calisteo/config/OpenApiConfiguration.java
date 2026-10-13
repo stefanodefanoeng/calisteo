@@ -3,6 +3,10 @@ package it.sdf.calisteo.config;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.tags.Tag;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import org.springdoc.core.customizers.OperationCustomizer;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,15 +19,29 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfiguration {
 
     @Bean
+    public OperationCustomizer authenticationErrorResponses() {
+        return (operation, handlerMethod) -> {
+            operation.getResponses().addApiResponse("401", new ApiResponse()
+                    .description("Autenticazione richiesta o token non valido/scaduto."));
+            operation.getResponses().addApiResponse("403", new ApiResponse()
+                    .description("Ruolo o appartenenza alla risorsa non autorizzati."));
+            return operation;
+        };
+    }
+
+    @Bean
     public OpenAPI calisteoOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
                         .title("Calisteo API")
                         .version("v1")
                         .description(
-                                "API REST per la gestione di utenti, abbonamenti, corsi e allenamenti della palestra. "
-                                        + "Gli ID istruttore sono validati per ruolo e associazione, ma non autenticano "
-                                        + "il chiamante: autenticazione e autorizzazione non sono ancora implementate."))
+                                "API REST autenticata per la gestione di utenti, abbonamenti, corsi e allenamenti. "
+                                        + "Le API protette richiedono un access token JWT Bearer; le operazioni che "
+                                        + "usano il cookie di refresh richiedono il token CSRF X-XSRF-TOKEN. "
+                                        + "Gli endpoint di autenticazione sono descritti separatamente."))
+                .components(new Components().addSecuritySchemes("bearerAuth",
+                        new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 .tags(List.of(
                         new Tag().name("Utenti").description("Gestione di clienti, istruttori e amministratori."),
                         new Tag().name("Abbonamenti").description("Gestione degli abbonamenti e del relativo stato."),

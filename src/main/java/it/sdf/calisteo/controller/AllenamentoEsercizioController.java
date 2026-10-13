@@ -19,9 +19,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/allenamento-esercizi")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Esercizi scheda", description = "Gestione degli esercizi configurati nelle schede")
 public class AllenamentoEsercizioController {
 
@@ -32,6 +35,7 @@ public class AllenamentoEsercizioController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Aggiunge un esercizio a una scheda")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Esercizio aggiunto alla scheda"),
             @ApiResponse(responseCode = "400", description = "Prescrizioni o riferimenti non validi"),
@@ -42,6 +46,7 @@ public class AllenamentoEsercizioController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Recupera un esercizio configurato")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Esercizio configurato trovato"),
             @ApiResponse(responseCode = "404", description = "Esercizio configurato non trovato") })
@@ -50,6 +55,7 @@ public class AllenamentoEsercizioController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Elenca gli esercizi configurati")
     @ApiResponse(responseCode = "200", description = "Elenco esercizi configurati restituito")
     public ResponseEntity<List<AllenamentoEsercizioResponseDto>> getAll() {
@@ -57,6 +63,7 @@ public class AllenamentoEsercizioController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Aggiorna un esercizio configurato")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Esercizio configurato aggiornato"),
             @ApiResponse(responseCode = "400", description = "Prescrizioni o riferimenti non validi"),
@@ -67,6 +74,7 @@ public class AllenamentoEsercizioController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Rimuove un esercizio da una scheda")
     @ApiResponses({ @ApiResponse(responseCode = "204", description = "Esercizio rimosso"),
             @ApiResponse(responseCode = "404", description = "Esercizio configurato non trovato") })

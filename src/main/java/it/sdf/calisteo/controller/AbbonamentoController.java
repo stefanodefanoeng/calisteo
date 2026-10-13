@@ -19,9 +19,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/abbonamenti")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Abbonamenti", description = "Gestione degli abbonamenti e del relativo stato")
 public class AbbonamentoController {
 
@@ -32,6 +35,7 @@ public class AbbonamentoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Crea un abbonamento")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Abbonamento creato"),
             @ApiResponse(responseCode = "400", description = "Richiesta non valida"),
@@ -42,6 +46,7 @@ public class AbbonamentoController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Recupera un abbonamento")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Abbonamento trovato"),
             @ApiResponse(responseCode = "404", description = "Abbonamento non trovato") })
@@ -50,6 +55,7 @@ public class AbbonamentoController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Elenca gli abbonamenti")
     @ApiResponse(responseCode = "200", description = "Elenco abbonamenti restituito")
     public ResponseEntity<List<AbbonamentoResponseDto>> getAll() {
@@ -57,6 +63,7 @@ public class AbbonamentoController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Aggiorna un abbonamento")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Abbonamento aggiornato"),
             @ApiResponse(responseCode = "400", description = "Richiesta non valida"),
@@ -68,6 +75,7 @@ public class AbbonamentoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
     @Operation(summary = "Archivia un abbonamento", description = "Porta l'abbonamento allo stato SCADUTO e ne conserva lo storico.")
     @ApiResponses({ @ApiResponse(responseCode = "204", description = "Abbonamento archiviato"),
             @ApiResponse(responseCode = "404", description = "Abbonamento non trovato") })

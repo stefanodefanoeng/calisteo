@@ -11,6 +11,8 @@ import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Service
 public class SchedaAllenamentoService {
@@ -29,7 +31,9 @@ public class SchedaAllenamentoService {
     @Transactional
     public SchedaAllenamentoResponseDto create(SchedaAllenamentoRequestDto request) {
         validateRequest(request);
-        Utente istruttore = istruttoreService.requireIstruttore(request.getIstruttoreId());
+        Long actorId = AuthenticatedActor.requireId();
+        validateDeclaredInstructor(request.getIstruttoreId(), actorId);
+        Utente istruttore = istruttoreService.requireIstruttore(actorId);
         Utente utente = request.getUtenteId() == null ? null : requireCliente(request.getUtenteId());
         validateSingleActive(request.getUtenteId(), request.getAttiva(), null);
         SchedaAllenamento entity = toEntity(request);
@@ -40,12 +44,9 @@ public class SchedaAllenamentoService {
 
     @Transactional
     public SchedaAllenamentoResponseDto update(Long id, SchedaAllenamentoRequestDto request) {
-        SchedaAllenamento entity = requireScheda(id);
+        SchedaAllenamento entity = requireOwnedScheda(id);
         validateRequest(request);
-        if (!entity.getIstruttore().getId().equals(request.getIstruttoreId())) {
-            throw new IllegalArgumentException("L'autore della scheda non può essere modificato");
-        }
-        istruttoreService.requireIstruttore(request.getIstruttoreId());
+        validateDeclaredInstructor(request.getIstruttoreId(), AuthenticatedActor.requireId());
         Utente utente = request.getUtenteId() == null ? null : requireCliente(request.getUtenteId());
         validateSingleActive(request.getUtenteId(), request.getAttiva(), id);
         SchedaAllenamento updated = toEntity(request);
@@ -59,17 +60,20 @@ public class SchedaAllenamentoService {
 
     @Transactional
     public void delete(Long id) {
-        schedaRepository.delete(requireScheda(id));
+        schedaRepository.delete(requireOwnedScheda(id));
     }
 
     @Transactional(readOnly = true)
     public SchedaAllenamentoResponseDto getById(Long id) {
-        return toResponseDto(requireScheda(id));
+        return toResponseDto(requireVisibleScheda(id));
     }
 
     @Transactional(readOnly = true)
     public List<SchedaAllenamentoResponseDto> getAll() {
-        return schedaRepository.findAll().stream().map(this::toResponseDto).toList();
+        List<SchedaAllenamento> schede = isInstructor()
+                ? schedaRepository.findByIstruttoreIdOrderByCreatedDesc(AuthenticatedActor.requireId())
+                : schedaRepository.findByUtenteIdAndAttivaTrueOrderByCreatedDesc(AuthenticatedActor.requireId());
+        return schede.stream().map(this::toResponseDto).toList();
     }
 
     private SchedaAllenamento requireScheda(Long id) {
@@ -79,8 +83,7 @@ public class SchedaAllenamentoService {
 
     private void validateRequest(SchedaAllenamentoRequestDto request) {
         if (request == null || request.getTitolo() == null || request.getTitolo().isBlank()
-                || request.getDataCreazione() == null || request.getAttiva() == null
-                || request.getIstruttoreId() == null) {
+                || request.getDataCreazione() == null || request.getAttiva() == null) {
             throw new IllegalArgumentException("Dati obbligatori della scheda di allenamento mancanti");
         }
         if (request.getUtenteId() == null && Boolean.TRUE.equals(request.getAttiva())) {
@@ -89,6 +92,40 @@ public class SchedaAllenamentoService {
         if (request.getUtenteId() != null && request.getUtenteId() <= 0) {
             throw new IllegalArgumentException("L'ID del cliente deve essere positivo");
         }
+    }
+
+    private SchedaAllenamento requireOwnedScheda(Long id) {
+        SchedaAllenamento scheda = requireScheda(id);
+        if (scheda.getIstruttore() == null
+                || !scheda.getIstruttore().getId().equals(AuthenticatedActor.requireId())) {
+            throw new AccessDeniedException("La scheda non appartiene all'istruttore autenticato");
+        }
+        return scheda;
+    }
+
+    private SchedaAllenamento requireVisibleScheda(Long id) {
+        SchedaAllenamento scheda = requireScheda(id);
+        Long actorId = AuthenticatedActor.requireId();
+        if (isInstructor()) {
+            if (scheda.getIstruttore() == null || !scheda.getIstruttore().getId().equals(actorId)) {
+                throw new EntityNotFoundException("Scheda allenamento non trovata: " + id);
+            }
+        } else if (!Boolean.TRUE.equals(scheda.getAttiva()) || scheda.getUtente() == null
+                || !scheda.getUtente().getId().equals(actorId)) {
+            throw new EntityNotFoundException("Scheda allenamento non trovata: " + id);
+        }
+        return scheda;
+    }
+
+    private void validateDeclaredInstructor(Long declaredId, Long actorId) {
+        if (declaredId != null && !declaredId.equals(actorId)) {
+            throw new AccessDeniedException("L'autore della scheda deve coincidere con l'istruttore autenticato");
+        }
+    }
+
+    private boolean isInstructor() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ISTRUTTORE"));
     }
 
     private Utente requireCliente(Long id) {
@@ -104,11 +141,8 @@ public class SchedaAllenamentoService {
         if (!Boolean.TRUE.equals(attiva)) {
             return;
         }
-        boolean anotherActive = schedaRepository.findAll().stream()
-                .anyMatch(scheda -> scheda.getUtente() != null
-                        && utenteId.equals(scheda.getUtente().getId())
-                        && Boolean.TRUE.equals(scheda.getAttiva())
-                        && !scheda.getId().equals(excludedId));
+        boolean anotherActive = schedaRepository.findByUtenteIdAndAttivaTrueOrderByCreatedDesc(utenteId).stream()
+                .anyMatch(scheda -> !scheda.getId().equals(excludedId));
         if (anotherActive) {
             throw new IllegalStateException("Il cliente possiede già una scheda attiva");
         }

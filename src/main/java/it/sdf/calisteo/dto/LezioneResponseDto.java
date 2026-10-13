@@ -14,8 +14,10 @@ public class LezioneResponseDto {
     private LocalTime oraInizio;
     private LocalTime oraFine;
     private Integer maxPartecipanti;
+    private Integer postiDisponibili;
     private Boolean annullata;
     private Long corsoId;
+    private String nomeCorso;
     @Schema(description = "Istruttore assegnato; null dopo rinuncia. Una lezione disponibile non e' annullata.")
     private Long istruttoreId;
     private LocalDateTime created;
@@ -77,6 +79,14 @@ public class LezioneResponseDto {
         this.maxPartecipanti = maxPartecipanti;
     }
 
+    public Integer getPostiDisponibili() {
+        return postiDisponibili;
+    }
+
+    public void setPostiDisponibili(Integer postiDisponibili) {
+        this.postiDisponibili = postiDisponibili;
+    }
+
     public Boolean getAnnullata() {
         return annullata;
     }
@@ -87,6 +97,14 @@ public class LezioneResponseDto {
 
     public Long getCorsoId() {
         return corsoId;
+    }
+
+    public String getNomeCorso() {
+        return nomeCorso;
+    }
+
+    public void setNomeCorso(String nomeCorso) {
+        this.nomeCorso = nomeCorso;
     }
 
     public Long getIstruttoreId() {

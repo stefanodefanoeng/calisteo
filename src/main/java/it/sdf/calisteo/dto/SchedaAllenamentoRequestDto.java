@@ -1,8 +1,8 @@
 package it.sdf.calisteo.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -25,9 +25,8 @@ public class SchedaAllenamentoRequestDto {
     @Positive
     @Schema(description = "Cliente destinatario; opzionale solo se attiva=false.")
     private Long utenteId;
-    @NotNull
     @Positive
-    @Schema(description = "Autore ISTRUTTORE, obbligatorio e immutabile. Non autentica il chiamante.")
+    @Schema(description = "Autore opzionale; se specificato deve corrispondere all'istruttore autenticato.")
     private Long istruttoreId;
 
     public SchedaAllenamentoRequestDto() {

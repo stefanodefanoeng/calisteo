@@ -1,6 +1,6 @@
 package it.sdf.calisteo.controller;
 
-import it.sdf.calisteo.dto.PrenotazioneLezioneRequestDto;
+import it.sdf.calisteo.dto.PrenotazioneLezioneCreateRequestDto;
 import it.sdf.calisteo.dto.PrenotazioneLezioneResponseDto;
 import it.sdf.calisteo.service.PrenotazioneLezioneService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,9 +19,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/prenotazioni-lezione")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Prenotazioni", description = "Gestione delle prenotazioni delle lezioni")
 public class PrenotazioneLezioneController {
 
@@ -32,17 +35,19 @@ public class PrenotazioneLezioneController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('CLIENTE')")
     @Operation(summary = "Prenota una lezione")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Prenotazione creata"),
             @ApiResponse(responseCode = "400", description = "Richiesta non valida"),
             @ApiResponse(responseCode = "404", description = "Utente o lezione non trovati"),
             @ApiResponse(responseCode = "409", description = "Prenotazione duplicata, lezione annullata o capienza esaurita") })
     public ResponseEntity<PrenotazioneLezioneResponseDto> create(
-            @Valid @RequestBody PrenotazioneLezioneRequestDto request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(prenotazioneService.create(request));
+            @Valid @RequestBody PrenotazioneLezioneCreateRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(prenotazioneService.createForCurrentUser(request));
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('CLIENTE')")
     @Operation(summary = "Recupera una prenotazione")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Prenotazione trovata"),
             @ApiResponse(responseCode = "404", description = "Prenotazione non trovata") })
@@ -51,29 +56,17 @@ public class PrenotazioneLezioneController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('CLIENTE')")
     @Operation(summary = "Elenca le prenotazioni")
     @ApiResponse(responseCode = "200", description = "Elenco prenotazioni restituito")
     public ResponseEntity<List<PrenotazioneLezioneResponseDto>> getAll() {
         return ResponseEntity.ok(prenotazioneService.getAll());
     }
 
-    @PutMapping("/{id}")
-    @Operation(summary = "Aggiorna una prenotazione")
-    @ApiResponses({ @ApiResponse(responseCode = "200", description = "Prenotazione aggiornata"),
-            @ApiResponse(responseCode = "400", description = "Richiesta non valida"),
-            @ApiResponse(responseCode = "404", description = "Prenotazione, utente o lezione non trovati"),
-            @ApiResponse(responseCode = "409", description = "Prenotazione duplicata, lezione annullata o capienza esaurita") })
-    public ResponseEntity<PrenotazioneLezioneResponseDto> update(@PathVariable Long id,
-            @Valid @RequestBody PrenotazioneLezioneRequestDto request) {
-        return ResponseEntity.ok(prenotazioneService.update(id, request));
-    }
-
-    @DeleteMapping("/{id}")
-    @Operation(summary = "Elimina una prenotazione")
-    @ApiResponses({ @ApiResponse(responseCode = "204", description = "Prenotazione eliminata"),
-            @ApiResponse(responseCode = "404", description = "Prenotazione non trovata") })
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        prenotazioneService.delete(id);
-        return ResponseEntity.noContent().build();
+    @PostMapping("/{id}/cancella")
+    @PreAuthorize("hasRole('CLIENTE')")
+    @Operation(summary = "Cancella una propria prenotazione")
+    public ResponseEntity<PrenotazioneLezioneResponseDto> cancel(@PathVariable Long id) {
+        return ResponseEntity.ok(prenotazioneService.cancelForCurrentUser(id));
     }
 }

@@ -18,6 +18,17 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
 
     List<Lezione> findByCorsoId(Long corsoId);
 
+    @Query("""
+            select l from Lezione l
+            where l.istruttore.id = :istruttoreId
+              and (:corsoId is null or l.corso.id = :corsoId)
+              and (:dal is null or l.dataLezione >= :dal)
+              and (:al is null or l.dataLezione <= :al)
+            order by l.dataLezione, l.oraInizio, l.id
+            """)
+    List<Lezione> findByIstruttoreForCalendar(@Param("istruttoreId") Long istruttoreId,
+            @Param("corsoId") Long corsoId, @Param("dal") LocalDate dal, @Param("al") LocalDate al);
+
     boolean existsByIstruttoreId(Long istruttoreId);
 
     @Query("""
@@ -27,6 +38,17 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
             order by l.dataLezione, l.oraInizio, l.id
             """)
     List<Lezione> findDisponibili(@Param("oggi") LocalDate oggi, @Param("ora") LocalTime ora);
+
+    @Query("""
+            select l from Lezione l
+            where l.dataLezione >= :oggi
+              and (:corsoId is null or l.corso.id = :corsoId)
+              and (:dal is null or l.dataLezione >= :dal)
+              and (:al is null or l.dataLezione <= :al)
+            order by l.dataLezione, l.oraInizio, l.id
+            """)
+    List<Lezione> findCalendario(@Param("oggi") LocalDate oggi, @Param("corsoId") Long corsoId,
+            @Param("dal") LocalDate dal, @Param("al") LocalDate al);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

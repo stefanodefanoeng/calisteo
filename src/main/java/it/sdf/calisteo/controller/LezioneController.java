@@ -2,7 +2,6 @@ package it.sdf.calisteo.controller;
 
 import it.sdf.calisteo.dto.LezioneRequestDto;
 import it.sdf.calisteo.dto.LezioneResponseDto;
-import it.sdf.calisteo.dto.IstruttoreLezioneRequestDto;
 import it.sdf.calisteo.service.LezioneService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -10,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.time.LocalDate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,9 +20,13 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/lezioni")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Lezioni", description = "Gestione delle singole lezioni pianificate")
 public class LezioneController {
 
@@ -33,6 +37,7 @@ public class LezioneController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Crea una lezione", description = "Eredita l'istruttore del corso.")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Lezione creata"),
             @ApiResponse(responseCode = "400", description = "Dati della lezione non validi"),
@@ -42,6 +47,7 @@ public class LezioneController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','CLIENTE')")
     @Operation(summary = "Recupera una lezione")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Lezione trovata"),
             @ApiResponse(responseCode = "404", description = "Lezione non trovata") })
@@ -50,13 +56,18 @@ public class LezioneController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','CLIENTE')")
     @Operation(summary = "Elenca le lezioni")
     @ApiResponse(responseCode = "200", description = "Elenco lezioni restituito")
-    public ResponseEntity<List<LezioneResponseDto>> getAll() {
-        return ResponseEntity.ok(lezioneService.getAll());
+    public ResponseEntity<List<LezioneResponseDto>> getAll(
+            @RequestParam(required = false) Long corsoId,
+            @RequestParam(required = false) LocalDate dal,
+            @RequestParam(required = false) LocalDate al) {
+        return ResponseEntity.ok(lezioneService.getAll(corsoId, dal, al));
     }
 
     @GetMapping("/disponibili")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Elenca le lezioni disponibili",
             description = "Lezioni senza istruttore, non annullate e non ancora iniziate.")
     public ResponseEntity<List<LezioneResponseDto>> getDisponibili() {
@@ -64,32 +75,35 @@ public class LezioneController {
     }
 
     @PostMapping("/{id}/rinuncia")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Rinuncia a una propria lezione",
             description = "Rimuove l'istruttore senza annullare la lezione o cambiare le prenotazioni. "
-                    + "Consentita solo prima dell'inizio. L'ID dichiarato non autentica il chiamante.")
+                    + "Consentita solo prima dell'inizio; l'istruttore è ricavato dalla sessione autenticata.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Lezione resa disponibile"),
             @ApiResponse(responseCode = "400", description = "ID o ruolo istruttore non valido"),
             @ApiResponse(responseCode = "404", description = "Lezione o istruttore non trovato"),
             @ApiResponse(responseCode = "409", description = "Istruttore non titolare, lezione annullata o iniziata") })
     public ResponseEntity<LezioneResponseDto> rinuncia(@PathVariable Long id,
-            @Valid @RequestBody IstruttoreLezioneRequestDto request) {
-        return ResponseEntity.ok(lezioneService.rinuncia(id, request));
+            @org.springframework.web.bind.annotation.RequestBody(required = false) java.util.Map<String, Object> request) {
+        return ResponseEntity.ok(lezioneService.rinuncia(id));
     }
 
     @PostMapping("/{id}/presa-in-carico")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Prende in carico una lezione disponibile",
             description = "Assegna un istruttore a una lezione non annullata e non ancora iniziata. "
-                    + "Conserva le prenotazioni. L'ID dichiarato non autentica il chiamante.")
+                    + "Conserva le prenotazioni; l'istruttore è ricavato dalla sessione autenticata.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Lezione assegnata"),
             @ApiResponse(responseCode = "400", description = "ID o ruolo istruttore non valido"),
             @ApiResponse(responseCode = "404", description = "Lezione o istruttore non trovato"),
             @ApiResponse(responseCode = "409", description = "Lezione assegnata, annullata o iniziata") })
     public ResponseEntity<LezioneResponseDto> prendiInCarico(@PathVariable Long id,
-            @Valid @RequestBody IstruttoreLezioneRequestDto request) {
-        return ResponseEntity.ok(lezioneService.prendiInCarico(id, request));
+            @org.springframework.web.bind.annotation.RequestBody(required = false) java.util.Map<String, Object> request) {
+        return ResponseEntity.ok(lezioneService.prendiInCarico(id));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Aggiorna una lezione",
             description = "Non modifica l'istruttore assegnato; usare rinuncia e presa in carico.")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Lezione aggiornata"),
@@ -101,6 +115,7 @@ public class LezioneController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
     @Operation(summary = "Elimina una lezione")
     @ApiResponses({ @ApiResponse(responseCode = "204", description = "Lezione eliminata"),
             @ApiResponse(responseCode = "404", description = "Lezione non trovata"),

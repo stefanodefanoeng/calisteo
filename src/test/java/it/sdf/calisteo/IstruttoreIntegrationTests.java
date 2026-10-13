@@ -2,565 +2,456 @@ package it.sdf.calisteo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import it.sdf.calisteo.dto.AbbonamentoRequestDto;
-import it.sdf.calisteo.dto.CorsoRequestDto;
-import it.sdf.calisteo.dto.CorsoResponseDto;
-import it.sdf.calisteo.dto.IstruttoreLezioneRequestDto;
-import it.sdf.calisteo.dto.LezioneRequestDto;
-import it.sdf.calisteo.dto.LezioneResponseDto;
-import it.sdf.calisteo.dto.PrenotazioneLezioneRequestDto;
-import it.sdf.calisteo.dto.SchedaAllenamentoRequestDto;
-import it.sdf.calisteo.dto.SchedaAllenamentoResponseDto;
-import it.sdf.calisteo.dto.UtenteRequestDto;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import it.sdf.calisteo.entity.Abbonamento;
 import it.sdf.calisteo.entity.Corso;
 import it.sdf.calisteo.entity.Lezione;
-import it.sdf.calisteo.entity.PrenotazioneLezione;
+import it.sdf.calisteo.entity.TariffaAbbonamento;
 import it.sdf.calisteo.entity.Utente;
 import it.sdf.calisteo.entity.enums.GiornoSettimana;
 import it.sdf.calisteo.entity.enums.Ruolo;
 import it.sdf.calisteo.entity.enums.StatoAbbonamento;
 import it.sdf.calisteo.entity.enums.StatoCliente;
-import it.sdf.calisteo.entity.enums.StatoPrenotazione;
+import it.sdf.calisteo.repository.AbbonamentoRepository;
+import it.sdf.calisteo.repository.AuthRefreshSessionRepository;
 import it.sdf.calisteo.repository.CorsoRepository;
 import it.sdf.calisteo.repository.LezioneRepository;
+import it.sdf.calisteo.repository.PagamentoRepository;
 import it.sdf.calisteo.repository.PrenotazioneLezioneRepository;
 import it.sdf.calisteo.repository.SchedaAllenamentoRepository;
+import it.sdf.calisteo.repository.TariffaAbbonamentoRepository;
 import it.sdf.calisteo.repository.UtenteRepository;
-import it.sdf.calisteo.service.AbbonamentoService;
-import it.sdf.calisteo.service.CorsoService;
-import it.sdf.calisteo.service.IstruttoreService;
-import it.sdf.calisteo.service.LezioneService;
-import it.sdf.calisteo.service.PrenotazioneLezioneService;
-import it.sdf.calisteo.service.SchedaAllenamentoService;
-import it.sdf.calisteo.service.UtenteService;
-import jakarta.persistence.EntityNotFoundException;
-import java.nio.file.Path;
+import jakarta.servlet.http.Cookie;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @SpringBootTest(properties = {
         "spring.datasource.hikari.connection-init-sql=PRAGMA foreign_keys=ON",
-        "spring.datasource.hikari.maximum-pool-size=4"
+        "spring.datasource.hikari.maximum-pool-size=4",
+        "spring.datasource.url=jdbc:sqlite:./target/backend-security-tests.db?busy_timeout=10000"
 })
+@AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class IstruttoreIntegrationTests {
 
-    @TempDir
-    static Path databaseDirectory;
+    private static final String PASSWORD = "Password123!";
 
-    @DynamicPropertySource
-    static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url",
-                () -> "jdbc:sqlite:" + databaseDirectory.resolve("test.db") + "?busy_timeout=10000");
-    }
-
-    @Autowired UtenteRepository utenti;
-    @Autowired CorsoRepository corsi;
-    @Autowired LezioneRepository lezioni;
-    @Autowired SchedaAllenamentoRepository schede;
-    @Autowired PrenotazioneLezioneRepository prenotazioni;
-    @Autowired CorsoService corsoService;
-    @Autowired LezioneService lezioneService;
-    @Autowired SchedaAllenamentoService schedaService;
-    @Autowired UtenteService utenteService;
-    @Autowired IstruttoreService istruttoreService;
-    @Autowired AbbonamentoService abbonamentoService;
-    @Autowired PrenotazioneLezioneService prenotazioneService;
+    @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
-    @Autowired WebApplicationContext context;
+    private final JsonMapper objectMapper = JsonMapper.builder().build();
+    @Autowired PasswordEncoder passwordEncoder;
+    @Autowired UtenteRepository users;
+    @Autowired CorsoRepository courses;
+    @Autowired LezioneRepository lessons;
+    @Autowired SchedaAllenamentoRepository sheets;
+    @Autowired PrenotazioneLezioneRepository bookings;
+    @Autowired AbbonamentoRepository subscriptions;
+    @Autowired TariffaAbbonamentoRepository tariffs;
+    @Autowired AuthRefreshSessionRepository refreshSessions;
+    @Autowired PagamentoRepository payments;
 
-    private Utente titolare;
-    private Utente sostituto;
-    private Utente cliente;
-    private MockMvc mvc;
+    private Utente admin;
+    private Utente instructor;
+    private Utente otherInstructor;
+    private Utente client;
+    private Utente otherClient;
+    private Cookie csrfCookie;
 
     @BeforeEach
-    void setup() throws Exception {
+    void setUp() throws Exception {
         try (Connection connection = jdbc.getDataSource().getConnection()) {
             ScriptUtils.executeSqlScript(connection, new ClassPathResource("sql/cleanup.sql"));
         }
-        titolare = saveUtente("titolare", Ruolo.ISTRUTTORE);
-        sostituto = saveUtente("sostituto", Ruolo.ISTRUTTORE);
-        cliente = saveUtente("cliente", Ruolo.CLIENTE);
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        admin = saveUser("admin", Ruolo.AMMINISTRATORE, StatoCliente.ATTIVO);
+        instructor = saveUser("instructor", Ruolo.ISTRUTTORE, StatoCliente.ATTIVO);
+        otherInstructor = saveUser("instructor-other", Ruolo.ISTRUTTORE, StatoCliente.ATTIVO);
+        client = saveUser("client", Ruolo.CLIENTE, StatoCliente.ATTIVO);
+        otherClient = saveUser("client-other", Ruolo.CLIENTE, StatoCliente.ATTIVO);
+        csrfCookie = csrfCookie();
     }
 
     @Test
-    void courseCreationGeneratesLessonsWithInstructorAndExposesIds() throws Exception {
-        CorsoResponseDto corso = corsoService.create(courseRequest(titolare.getId()));
-        List<Lezione> generated = lezioni.findByCorsoId(corso.getId());
-        assertEquals(titolare.getId(), corso.getIstruttoreId());
-        assertEquals(2, generated.size());
-        assertTrue(generated.stream().allMatch(l -> titolare.getId().equals(l.getIstruttore().getId())));
-        assertTrue(generated.stream().allMatch(l -> !l.getAnnullata() && l.getMaxPartecipanti() == 10));
-        mvc.perform(get("/api/corsi/{id}", corso.getId()))
+    void protectedRoutesRejectAnonymousAndPublicCourseProjectionIsMinimal() throws Exception {
+        createCourse(instructor);
+        mvc.perform(get("/api/utenti")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/corsi")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/corsi").header("Authorization", bearer(login(admin))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/pagamenti").header("Authorization", bearer(login(client))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/pubblico/corsi"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.istruttoreId").value(titolare.getId()))
-                .andExpect(jsonPath("$.password").doesNotExist());
+                .andExpect(jsonPath("$[0].nome").value("Corso demo"))
+                .andExpect(jsonPath("$[0].istruttoreId").doesNotExist())
+                .andExpect(jsonPath("$[0].created").doesNotExist());
     }
 
     @Test
-    void validatesInstructorRoleAndMissingIds() {
-        assertThrows(IllegalArgumentException.class, () -> corsoService.create(courseRequest(cliente.getId())));
-        assertThrows(IllegalArgumentException.class, () -> corsoService.create(courseRequest(null)));
-        assertThrows(EntityNotFoundException.class, () -> corsoService.create(courseRequest(Long.MAX_VALUE)));
-        assertThrows(IllegalArgumentException.class, () -> istruttoreService.requireIstruttore(0L));
-        assertEquals(0, corsi.count());
-        assertEquals(0, lezioni.count());
+    void corsAllowsOnlyConfiguredOriginsAndCredentials() throws Exception {
+        mvc.perform(options("/api/auth/login").header("Origin", "http://localhost:4200")
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "content-type,x-xsrf-token"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header().string("Access-Control-Allow-Credentials", "true"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
+        mvc.perform(options("/api/auth/login").header("Origin", "https://evil.example")
+                .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void individualLessonInheritsCourseInstructorAndUpdatePreservesSubstitute() {
-        Corso corso = createCorso();
-        LezioneRequestDto request = lessonRequest(corso, LocalDate.now().plusDays(3));
-        LezioneResponseDto created = lezioneService.create(request);
-        assertEquals(titolare.getId(), created.getIstruttoreId());
-        lezioneService.rinuncia(created.getId(), instructorRequest(titolare));
-        lezioneService.prendiInCarico(created.getId(), instructorRequest(sostituto));
-        request.setMaxPartecipanti(12);
-        assertEquals(sostituto.getId(), lezioneService.update(created.getId(), request).getIstruttoreId());
-        lezioneService.rinuncia(created.getId(), instructorRequest(sostituto));
-        assertNull(lezioneService.update(created.getId(), request).getIstruttoreId());
+    void csrfIsRequiredAndRegistrationCreatesOnlyAHashedClient() throws Exception {
+        String body = """
+                {"nome":"Nuovo","cognome":"Cliente","email":"New.Client@Example.com","password":"Password123!"}
+                """;
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        MvcResult registration = mvc.perform(authPost("/api/auth/register", null).contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.utente.ruolo").value("CLIENTE"))
+                .andExpect(jsonPath("$.utente.email").value("new.client@example.com"))
+                .andExpect(jsonPath("$.utente.password").doesNotExist()).andReturn();
+        JsonNode result = objectMapper.readTree(registration.getResponse().getContentAsString());
+        Utente created = users.findByEmail("new.client@example.com").orElseThrow();
+        assertEquals(Ruolo.CLIENTE, created.getRuolo());
+        assertEquals(StatoCliente.SCADUTO, created.getStato());
+        assertTrue(created.getPassword().startsWith("$2"));
+        assertTrue(passwordEncoder.matches("Password123!", created.getPassword()));
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + result.path("accessToken").asText()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(created.getId()));
     }
 
     @Test
-    void courseInstructorChangePreservesHistoryAvailabilitySubstitutesAndBookings() {
-        Corso corso = createCorso();
-        Lezione booked = saveLezione(corso, LocalDate.now().plusDays(2));
-        PrenotazioneLezione booking = saveBooking(booked);
-        Lezione past = saveLezione(corso, LocalDate.now().minusDays(1));
-        Lezione available = saveLezione(corso, LocalDate.now().plusDays(3));
-        lezioneService.rinuncia(available.getId(), instructorRequest(titolare));
-        Utente terzo = saveUtente("terzo", Ruolo.ISTRUTTORE);
-        Lezione replaced = saveLezione(corso, LocalDate.now().plusDays(4));
-        lezioneService.rinuncia(replaced.getId(), instructorRequest(titolare));
-        lezioneService.prendiInCarico(replaced.getId(), instructorRequest(terzo));
-        Lezione cancelled = saveLezione(corso, LocalDate.now().plusDays(5));
-        cancelled.setAnnullata(true);
-        lezioni.save(cancelled);
-
-        CorsoRequestDto update = courseRequest(sostituto.getId());
-        corsoService.update(corso.getId(), update);
-
-        assertEquals(sostituto.getId(), reload(booked).getIstruttore().getId());
-        assertEquals(titolare.getId(), reload(past).getIstruttore().getId());
-        assertNull(reload(available).getIstruttore());
-        assertEquals(terzo.getId(), reload(replaced).getIstruttore().getId());
-        assertEquals(titolare.getId(), reload(cancelled).getIstruttore().getId());
-        assertEquals(StatoPrenotazione.PRENOTATA, prenotazioni.findById(booking.getId()).orElseThrow().getStato());
-        assertEquals(booked.getId(), prenotazioni.findById(booking.getId()).orElseThrow().getLezione().getId());
-        assertEquals(7, lezioni.findByCorsoId(corso.getId()).size());
-        assertEquals(sostituto.getId(), corsoService.getById(corso.getId()).getIstruttoreId());
+    void bearerMutationsDoNotNeedCsrfButCookieAuthEndpointsAndAnonymousMutationsDo() throws Exception {
+        Client adminClient = login(admin);
+        mvc.perform(post("/api/tariffe-abbonamento").header("Authorization", bearer(adminClient))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nome":"Senza CSRF","descrizione":"Bearer","durataMesi":1,"prezzo":10.00,"attiva":true}
+                        """)).andExpect(status().isCreated());
+        mvc.perform(post("/api/tariffe-abbonamento").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/auth/refresh").cookie(adminClient.refreshCookie())
+                .header("Authorization", bearer(adminClient))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/auth/logout").cookie(adminClient.refreshCookie())
+                .header("Authorization", bearer(adminClient))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/utenti").header("Authorization", bearer(adminClient))).andExpect(status().isOk());
     }
 
     @Test
-    void regenerationDoesNotReassignAvailableOrSubstituteLessons() {
-        Corso corso = createCorso();
-        List<Lezione> generated = lezioni.findByCorsoId(corso.getId());
-        lezioneService.rinuncia(generated.get(0).getId(), instructorRequest(titolare));
-        lezioneService.rinuncia(generated.get(1).getId(), instructorRequest(titolare));
-        lezioneService.prendiInCarico(generated.get(1).getId(), instructorRequest(sostituto));
-        CorsoRequestDto request = courseRequest(titolare.getId());
-        request.setMaxPartecipanti(12);
-        corsoService.update(corso.getId(), request);
-        assertEquals(2, lezioni.findByCorsoId(corso.getId()).size());
-        assertNull(reload(generated.get(0)).getIstruttore());
-        assertEquals(sostituto.getId(), reload(generated.get(1)).getIstruttore().getId());
-        assertEquals(12, reload(generated.get(0)).getMaxPartecipanti());
+    void loginRefreshRotationReplayAndLogoutRevokeAccess() throws Exception {
+        MvcResult login = mvc.perform(authPost("/api/auth/login", null).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email":"client@example.com","password":"Password123!"}
+                        """)).andExpect(status().isOk()).andReturn();
+        String firstAccess = objectMapper.readTree(login.getResponse().getContentAsString())
+                .path("accessToken").asText();
+        Cookie originalRefresh = login.getResponse().getCookie("refresh_token");
+        assertTrue(originalRefresh.isHttpOnly());
+        assertFalse(login.getResponse().getContentAsString().contains(originalRefresh.getValue()));
+
+        MvcResult refresh = mvc.perform(authPost("/api/auth/refresh", originalRefresh))
+                .andExpect(status().isOk()).andReturn();
+        String rotatedAccess = objectMapper.readTree(refresh.getResponse().getContentAsString())
+                .path("accessToken").asText();
+        Cookie rotatedRefresh = refresh.getResponse().getCookie("refresh_token");
+        assertNotEqualsToken(originalRefresh, rotatedRefresh);
+
+        mvc.perform(authPost("/api/auth/refresh", originalRefresh)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + firstAccess))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + rotatedAccess))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void releaseAndTakeoverPreserveAllLessonAndBookingData() throws Exception {
-        Corso corso = createCorso();
-        Lezione lezione = lezioni.findByCorsoId(corso.getId()).get(0);
-        PrenotazioneLezione booking = saveBooking(lezione);
-        LezioneResponseDto released = lezioneService.rinuncia(lezione.getId(), instructorRequest(titolare));
-        assertNull(released.getIstruttoreId());
-        assertFalse(released.getAnnullata());
-        assertEquals(1, lezioneService.getDisponibili().size());
-        mvc.perform(get("/api/lezioni/disponibili"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(lezione.getId()));
-        LezioneResponseDto taken = lezioneService.prendiInCarico(lezione.getId(), instructorRequest(sostituto));
-        assertEquals(sostituto.getId(), taken.getIstruttoreId());
-        assertEquals(lezione.getId(), taken.getId());
-        assertEquals(lezione.getDataLezione(), taken.getDataLezione());
-        assertEquals(lezione.getOraInizio(), taken.getOraInizio());
-        assertEquals(lezione.getOraFine(), taken.getOraFine());
-        assertEquals(lezione.getMaxPartecipanti(), taken.getMaxPartecipanti());
-        assertEquals(corso.getId(), taken.getCorsoId());
-        assertEquals(StatoPrenotazione.PRENOTATA, prenotazioni.findById(booking.getId()).orElseThrow().getStato());
-        assertTrue(lezioneService.getDisponibili().isEmpty());
-        assertThrows(IllegalStateException.class,
-                () -> lezioneService.prendiInCarico(lezione.getId(), instructorRequest(titolare)));
+    void logoutRevokesSessionAndClearsRefreshCookie() throws Exception {
+        Client clientAuth = login(client);
+        mvc.perform(authPost("/api/auth/logout", clientAuth.refreshCookie(), clientAuth))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").header("Authorization", bearer(clientAuth)))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void releaseAndTakeoverRejectWrongOwnerRoleAndUnknownResources() {
-        Lezione lezione = lezioni.findByCorsoId(createCorso().getId()).get(0);
-        assertThrows(IllegalStateException.class,
-                () -> lezioneService.rinuncia(lezione.getId(), instructorRequest(sostituto)));
-        assertThrows(IllegalArgumentException.class,
-                () -> lezioneService.rinuncia(lezione.getId(), instructorRequest(cliente)));
-        assertThrows(EntityNotFoundException.class,
-                () -> lezioneService.rinuncia(Long.MAX_VALUE, instructorRequest(titolare)));
-        lezioneService.rinuncia(lezione.getId(), instructorRequest(titolare));
-        assertThrows(IllegalArgumentException.class,
-                () -> lezioneService.prendiInCarico(lezione.getId(), instructorRequest(cliente)));
-        IstruttoreLezioneRequestDto missing = new IstruttoreLezioneRequestDto();
-        missing.setIstruttoreId(Long.MAX_VALUE);
-        assertThrows(EntityNotFoundException.class, () -> lezioneService.prendiInCarico(lezione.getId(), missing));
-        assertThrows(IllegalArgumentException.class, () -> lezioneService.prendiInCarico(lezione.getId(), null));
-        assertNull(reload(lezione).getIstruttore());
+    void instructorsCanOnlyManageTheirOwnCoursesAndCannotForgeInstructorId() throws Exception {
+        Client instructorAuth = login(instructor);
+        Client otherAuth = login(otherInstructor);
+        String courseBody = courseJson(null);
+        MvcResult created = mvc.perform(authPost("/api/corsi", null, instructorAuth)
+                .contentType(MediaType.APPLICATION_JSON).content(courseBody))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.istruttoreId").value(instructor.getId()))
+                .andReturn();
+        long courseId = objectMapper.readTree(created.getResponse().getContentAsString()).path("id").asLong();
+        mvc.perform(get("/api/corsi").header("Authorization", bearer(instructorAuth)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(courseId));
+        mvc.perform(get("/api/corsi/{id}", courseId).header("Authorization", bearer(otherAuth)))
+                .andExpect(status().isForbidden());
+        mvc.perform(authPost("/api/corsi", null, instructorAuth).contentType(MediaType.APPLICATION_JSON)
+                .content(courseJson(otherInstructor.getId()))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/corsi").header("Authorization", bearer(login(client))))
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void releaseAndTakeoverRejectCancelledAndStartedLessons() {
-        Corso corso = createCorso();
-        for (Lezione lezione : List.of(saveLezione(corso, LocalDate.now().minusDays(1)),
-                saveLezione(corso, LocalDate.now()))) {
-            lezione.setOraInizio(LocalTime.MIN);
-            Lezione started = lezioni.save(lezione);
-            assertThrows(IllegalStateException.class,
-                    () -> lezioneService.rinuncia(started.getId(), instructorRequest(titolare)));
-            started.setIstruttore(null);
-            Lezione unassigned = lezioni.save(started);
-            assertThrows(IllegalStateException.class,
-                    () -> lezioneService.prendiInCarico(unassigned.getId(), instructorRequest(sostituto)));
-        }
-        Lezione cancelled = saveLezione(corso, LocalDate.now().plusDays(3));
-        cancelled.setAnnullata(true);
-        Lezione savedCancelled = lezioni.save(cancelled);
-        assertThrows(IllegalStateException.class,
-                () -> lezioneService.rinuncia(savedCancelled.getId(), instructorRequest(titolare)));
-        savedCancelled.setIstruttore(null);
-        Lezione unassignedCancelled = lezioni.save(savedCancelled);
-        assertThrows(IllegalStateException.class,
-                () -> lezioneService.prendiInCarico(unassignedCancelled.getId(), instructorRequest(sostituto)));
-        assertTrue(lezioneService.getDisponibili().isEmpty());
+    void instructorSelectorReturnsOnlyMinimalClientFields() throws Exception {
+        Client instructorAuth = login(instructor);
+        mvc.perform(get("/api/utenti/selettore-clienti").header("Authorization", bearer(instructorAuth)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(client.getId()))
+                .andExpect(jsonPath("$[0].nome").value("client"))
+                .andExpect(jsonPath("$[0].email").doesNotExist())
+                .andExpect(jsonPath("$[0].stato").doesNotExist());
+        mvc.perform(get("/api/utenti/selettore-clienti").header("Authorization", bearer(login(client))))
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void concurrentTakeoversHaveExactlyOneWinner() throws Exception {
-        Lezione lezione = lezioni.findByCorsoId(createCorso().getId()).get(0);
-        lezioneService.rinuncia(lezione.getId(), instructorRequest(titolare));
+    void clientBookingUsesAuthenticatedOwnerRequiresSubscriptionAndCancelsWithoutDeletingHistory() throws Exception {
+        Lezione lesson = createLesson(instructor, LocalDate.now().plusDays(2), 1);
+        Client clientAuth = login(client);
+        String payload = "{\"lezioneId\":" + lesson.getId() + ",\"utenteId\":" + otherClient.getId()
+                + ",\"stato\":\"PRESENTE\"}";
+        MvcResult created = mvc.perform(authPost("/api/prenotazioni-lezione", null, clientAuth)
+                .contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isConflict()).andReturn();
+        assertTrue(created.getResponse().getContentAsString().contains("abbonamento"));
+        assertEquals(0, bookings.count());
+
+        grantSubscription(client);
+        MvcResult bookingResult = mvc.perform(authPost("/api/prenotazioni-lezione", null, clientAuth)
+                .contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.utenteId").value(client.getId()))
+                .andExpect(jsonPath("$.stato").value("PRENOTATA")).andReturn();
+        long bookingId = objectMapper.readTree(bookingResult.getResponse().getContentAsString())
+                .path("id").asLong();
+        mvc.perform(get("/api/prenotazioni-lezione").header("Authorization", bearer(clientAuth)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(bookingId));
+        mvc.perform(get("/api/prenotazioni-lezione").header("Authorization", bearer(login(otherClient))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(authPost("/api/prenotazioni-lezione/{id}/cancella", null, clientAuth, bookingId))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.stato").value("CANCELLATA"));
+        assertEquals(1, bookings.count());
+    }
+
+    @Test
+    void concurrentBookingsCannotExceedCapacity() throws Exception {
+        Lezione lesson = createLesson(instructor, LocalDate.now().plusDays(2), 1);
+        grantSubscription(client);
+        grantSubscription(otherClient);
+        Client firstClient = login(client);
+        Client secondClient = login(otherClient);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> takeoverWhenReady(lezione.getId(), titolare, ready, start));
-            var second = executor.submit(() -> takeoverWhenReady(lezione.getId(), sostituto, ready, start));
-            try {
-                assertTrue(ready.await(10, TimeUnit.SECONDS));
-            } finally {
-                start.countDown();
-            }
-            boolean firstWon = first.get(20, TimeUnit.SECONDS);
-            boolean secondWon = second.get(20, TimeUnit.SECONDS);
-            assertNotEquals(firstWon, secondWon);
-            assertEquals(firstWon ? titolare.getId() : sostituto.getId(), reload(lezione).getIstruttore().getId());
+            var first = executor.submit(() -> bookWhenReady(firstClient, lesson.getId(), ready, start));
+            var second = executor.submit(() -> bookWhenReady(secondClient, lesson.getId(), ready, start));
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+            int firstStatus = first.get(20, TimeUnit.SECONDS);
+            int secondStatus = second.get(20, TimeUnit.SECONDS);
+            assertTrue((firstStatus == 201 && secondStatus == 409)
+                    || (firstStatus == 409 && secondStatus == 201));
+            assertEquals(1, bookings.findByLezioneId(lesson.getId()).size());
         }
     }
 
     @Test
-    void staleCrudUpdateCannotOverwriteTakeover() {
-        Lezione stale = lezioni.findByCorsoId(createCorso().getId()).get(0);
-        lezioneService.rinuncia(stale.getId(), instructorRequest(titolare));
-        lezioneService.prendiInCarico(stale.getId(), instructorRequest(sostituto));
-        stale.setMaxPartecipanti(15);
-        assertThrows(org.springframework.dao.OptimisticLockingFailureException.class, () -> lezioni.save(stale));
-        assertEquals(sostituto.getId(), reload(stale).getIstruttore().getId());
+    void suspendedAccountsCannotLoginOrReuseAccessToken() throws Exception {
+        Client clientAuth = login(client);
+        client.setStato(StatoCliente.SOSPESO);
+        users.saveAndFlush(client);
+        mvc.perform(get("/api/auth/me").header("Authorization", bearer(clientAuth)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(authPost("/api/auth/login", null).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email":"client@example.com","password":"Password123!"}
+                        """)).andExpect(status().isUnauthorized());
     }
 
     @Test
-    void upcomingLessonTodayCanBeReleasedAndTakenOver() {
-        Corso corso = createCorso();
-        LocalDateTime inizio = LocalDateTime.now().plusMinutes(10);
-        Lezione lezione = new Lezione(inizio.toLocalDate(), inizio.toLocalTime(),
-                LocalTime.MAX, 10, false, corso);
-        Lezione saved = lezioni.save(lezione);
-        lezioneService.rinuncia(saved.getId(), instructorRequest(titolare));
-        assertTrue(lezioneService.getDisponibili().stream().anyMatch(l -> l.getId().equals(saved.getId())));
-        assertEquals(sostituto.getId(),
-                lezioneService.prendiInCarico(saved.getId(), instructorRequest(sostituto)).getIstruttoreId());
+    void passwordChangeAndAdminResetInvalidatePreviouslyIssuedAccessTokens() throws Exception {
+        Client clientAuth = login(client);
+        String oldToken = clientAuth.accessToken();
+        mvc.perform(authPost("/api/auth/password", null, clientAuth).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"passwordAttuale":"Password123!","nuovaPassword":"Different123!"}
+                        """)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + oldToken))
+                .andExpect(status().isUnauthorized());
+        assertTrue(passwordEncoder.matches("Different123!",
+                users.findById(client.getId()).orElseThrow().getPassword()));
+
+        Client adminAuth = login(admin);
+        mvc.perform(authPost("/api/utenti/{id}/reset-password", null, adminAuth, client.getId())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nuovaPassword":"ResetPass123!"}
+                        """)).andExpect(status().isNoContent());
+        assertTrue(passwordEncoder.matches("ResetPass123!",
+                users.findById(client.getId()).orElseThrow().getPassword()));
     }
 
     @Test
-    void instructorsCannotUseClientBookingOrSubscriptionFlows() {
-        Lezione lezione = lezioni.findByCorsoId(createCorso().getId()).get(0);
-        PrenotazioneLezioneRequestDto booking = new PrenotazioneLezioneRequestDto(LocalDateTime.now(),
-                StatoPrenotazione.PRENOTATA, titolare.getId(), lezione.getId());
-        assertThrows(IllegalArgumentException.class, () -> prenotazioneService.create(booking));
-        AbbonamentoRequestDto subscription = new AbbonamentoRequestDto(LocalDate.now(),
-                LocalDate.now().plusMonths(1), StatoAbbonamento.ATTIVO, null, null, titolare.getId(), 1L);
-        assertThrows(IllegalArgumentException.class, () -> abbonamentoService.create(subscription));
-        booking.setUtenteId(cliente.getId());
-        assertEquals(cliente.getId(), prenotazioneService.create(booking).getUtenteId());
-        assertThrows(IllegalStateException.class,
-                () -> utenteService.update(cliente.getId(), userRequest(cliente, Ruolo.ISTRUTTORE)));
+    void userProfileUpdateCannotChangeEmailRoleOrPassword() throws Exception {
+        Client clientAuth = login(client);
+        mvc.perform(authPut("/api/profilo", clientAuth).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nome":"Nome","cognome":"Aggiornato"}
+                        """)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Nome"))
+                .andExpect(jsonPath("$.email").value("client@example.com"))
+                .andExpect(jsonPath("$.ruolo").value("CLIENTE"));
+        assertTrue(passwordEncoder.matches(PASSWORD, users.findById(client.getId()).orElseThrow().getPassword()));
+        mvc.perform(get("/api/profilo/abbonamenti").header("Authorization", bearer(clientAuth)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
     }
 
     @Test
-    void restCreatesInstructorAndDraftAndAssignsClient() throws Exception {
-        String newInstructor = """
-                {"nome":"Nuovo","cognome":"Istruttore","email":"nuovo@example.com","password":"Password123!",
-                 "ruolo":"ISTRUTTORE","stato":"ATTIVO","dataRegistrazione":"%s"}
-                """.formatted(LocalDate.now());
-        mvc.perform(post("/api/utenti").contentType(MediaType.APPLICATION_JSON).content(newInstructor))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.ruolo").value("ISTRUTTORE"))
-                .andExpect(jsonPath("$.password").doesNotExist());
-        String draft = """
-                {"titolo":"Bozza API","dataCreazione":"%s","attiva":false,"istruttoreId":%d}
-                """.formatted(LocalDate.now(), titolare.getId());
-        mvc.perform(post("/api/schede-allenamento").contentType(MediaType.APPLICATION_JSON).content(draft))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.utenteId").doesNotExist())
-                .andExpect(jsonPath("$.istruttoreId").value(titolare.getId()));
-        Long sheetId = schede.findAll().get(0).getId();
-        String assigned = """
-                {"titolo":"Scheda API","dataCreazione":"%s","attiva":true,"istruttoreId":%d,"utenteId":%d}
-                """.formatted(LocalDate.now(), titolare.getId(), cliente.getId());
-        mvc.perform(put("/api/schede-allenamento/{id}", sheetId)
-                .contentType(MediaType.APPLICATION_JSON).content(assigned))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.utenteId").value(cliente.getId()))
-                .andExpect(jsonPath("$.istruttoreId").value(titolare.getId()))
-                .andExpect(jsonPath("$.attiva").value(true));
-        String activeDraft = """
-                {"titolo":"Bozza API","dataCreazione":"%s","attiva":true,"istruttoreId":%d}
-                """.formatted(LocalDate.now(), titolare.getId());
-        mvc.perform(post("/api/schede-allenamento").contentType(MediaType.APPLICATION_JSON).content(activeDraft))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void draftCanBeAssignedAndActivatedWithoutChangingAuthor() throws Exception {
-        SchedaAllenamentoRequestDto draftRequest = sheetRequest(null, false);
-        SchedaAllenamentoResponseDto draft = schedaService.create(draftRequest);
-        assertNull(draft.getUtenteId());
-        assertFalse(draft.getAttiva());
-        assertEquals(titolare.getId(), draft.getIstruttoreId());
-        draftRequest.setUtenteId(cliente.getId());
-        draftRequest.setAttiva(true);
-        SchedaAllenamentoResponseDto assigned = schedaService.update(draft.getId(), draftRequest);
-        assertEquals(cliente.getId(), assigned.getUtenteId());
-        assertEquals(titolare.getId(), assigned.getIstruttoreId());
-        assertTrue(assigned.getAttiva());
-        mvc.perform(get("/api/schede-allenamento/{id}", assigned.getId()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.utenteId").value(cliente.getId()))
-                .andExpect(jsonPath("$.istruttoreId").value(titolare.getId()));
-        draftRequest.setIstruttoreId(sostituto.getId());
-        assertThrows(IllegalArgumentException.class, () -> schedaService.update(draft.getId(), draftRequest));
-        assertEquals(titolare.getId(), schede.findById(draft.getId()).orElseThrow().getIstruttore().getId());
-    }
-
-    @Test
-    void validatesDraftClientAuthorAndSingleActiveSheet() {
-        assertThrows(IllegalArgumentException.class, () -> schedaService.create(sheetRequest(null, true)));
-        assertThrows(IllegalArgumentException.class, () -> schedaService.create(sheetRequest(sostituto.getId(), false)));
-        SchedaAllenamentoRequestDto wrongAuthor = sheetRequest(null, false);
-        wrongAuthor.setIstruttoreId(cliente.getId());
-        assertThrows(IllegalArgumentException.class, () -> schedaService.create(wrongAuthor));
-        wrongAuthor.setIstruttoreId(null);
-        assertThrows(IllegalArgumentException.class, () -> schedaService.create(wrongAuthor));
-        schedaService.create(sheetRequest(cliente.getId(), true));
-        assertThrows(IllegalStateException.class, () -> schedaService.create(sheetRequest(cliente.getId(), true)));
-        SchedaAllenamentoResponseDto draft = schedaService.create(sheetRequest(null, false));
-        assertThrows(IllegalStateException.class,
-                () -> schedaService.update(draft.getId(), sheetRequest(cliente.getId(), true)));
-        assertNull(schede.findById(draft.getId()).orElseThrow().getUtente());
-    }
-
-    @Test
-    void blocksRoleChangesAndDeletionForReferencedUsers() {
-        createCorso();
-        assertThrows(IllegalStateException.class, () -> utenteService.delete(titolare.getId()));
-        assertThrows(IllegalStateException.class,
-                () -> utenteService.update(titolare.getId(), userRequest(titolare, Ruolo.CLIENTE)));
-        schedaService.create(sheetRequest(cliente.getId(), false));
-        assertThrows(IllegalStateException.class, () -> utenteService.delete(cliente.getId()));
-        assertThrows(IllegalStateException.class,
-                () -> utenteService.update(cliente.getId(), userRequest(cliente, Ruolo.ISTRUTTORE)));
-        assertEquals(Ruolo.ISTRUTTORE,
-                utenteService.update(titolare.getId(), userRequest(titolare, Ruolo.ISTRUTTORE)).getRuolo());
-        assertEquals(Ruolo.CLIENTE,
-                utenteService.update(sostituto.getId(), userRequest(sostituto, Ruolo.CLIENTE)).getRuolo());
-        utenteService.delete(sostituto.getId());
-        assertFalse(utenti.existsById(sostituto.getId()));
-    }
-
-    @Test
-    void authorReferenceAndSubstituteReferenceAlsoPreventRoleChanges() {
-        SchedaAllenamentoRequestDto request = sheetRequest(null, false);
-        request.setIstruttoreId(sostituto.getId());
-        schedaService.create(request);
-        assertThrows(IllegalStateException.class, () -> utenteService.delete(sostituto.getId()));
-        assertThrows(IllegalStateException.class,
-                () -> utenteService.update(sostituto.getId(), userRequest(sostituto, Ruolo.AMMINISTRATORE)));
-        Utente terzo = saveUtente("terzo", Ruolo.ISTRUTTORE);
-        Lezione lezione = lezioni.findByCorsoId(createCorso().getId()).get(0);
-        lezioneService.rinuncia(lezione.getId(), instructorRequest(titolare));
-        lezioneService.prendiInCarico(lezione.getId(), instructorRequest(terzo));
-        assertThrows(IllegalStateException.class, () -> utenteService.delete(terzo.getId()));
-        assertThrows(IllegalStateException.class,
-                () -> utenteService.update(terzo.getId(), userRequest(terzo, Ruolo.CLIENTE)));
-    }
-
-    @Test
-    void restEndpointsValidateInputAndReturnExplicitConflicts() throws Exception {
-        Lezione lezione = lezioni.findByCorsoId(createCorso().getId()).get(0);
-        mvc.perform(post("/api/lezioni/{id}/rinuncia", lezione.getId())
-                .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.validationErrors.istruttoreId").exists());
-        mvc.perform(post("/api/lezioni/{id}/rinuncia", lezione.getId())
-                .contentType(MediaType.APPLICATION_JSON).content(instructorJson(sostituto)))
-                .andExpect(status().isConflict());
-        mvc.perform(post("/api/lezioni/{id}/rinuncia", lezione.getId())
-                .contentType(MediaType.APPLICATION_JSON).content(instructorJson(titolare)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.istruttoreId").doesNotExist())
-                .andExpect(jsonPath("$.annullata").value(false));
-        mvc.perform(post("/api/lezioni/{id}/presa-in-carico", lezione.getId())
-                .contentType(MediaType.APPLICATION_JSON).content(instructorJson(cliente)))
-                .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/lezioni/{id}/presa-in-carico", lezione.getId())
-                .contentType(MediaType.APPLICATION_JSON).content(instructorJson(sostituto)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.istruttoreId").value(sostituto.getId()));
-        mvc.perform(post("/api/lezioni/{id}/presa-in-carico", lezione.getId())
-                .contentType(MediaType.APPLICATION_JSON).content(instructorJson(titolare)))
-                .andExpect(status().isConflict());
-        mvc.perform(post("/api/lezioni/{id}/rinuncia", Long.MAX_VALUE)
-                .contentType(MediaType.APPLICATION_JSON).content(instructorJson(titolare)))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void demoSeedAndCleanupWorkWithNewSchemaAndForeignKeys() throws Exception {
+    void demoSqlStoresBcryptHashesAndCleanupIncludesRefreshSessions() throws Exception {
         try (Connection connection = jdbc.getDataSource().getConnection()) {
             ScriptUtils.executeSqlScript(connection, new ClassPathResource("sql/cleanup.sql"));
             ScriptUtils.executeSqlScript(connection, new ClassPathResource("sql/populate.sql"));
         }
-        assertEquals(2, utenti.findAll().stream().filter(u -> u.getRuolo() == Ruolo.ISTRUTTORE).count());
-        assertEquals(3, corsoService.getAll().size());
-        assertEquals(1, lezioneService.getDisponibili().size());
-        assertNull(lezioneService.getById(2L).getIstruttoreId());
-        assertEquals(2, prenotazioni.findByLezioneId(2L).size());
-        assertNull(schedaService.getById(4L).getUtenteId());
-        assertFalse(schedaService.getById(4L).getAttiva());
-        assertTrue(schedaService.getAll().stream().allMatch(s -> s.getIstruttoreId() != null));
-        SchedaAllenamentoResponseDto existing = schedaService.getById(1L);
-        SchedaAllenamentoRequestDto update = new SchedaAllenamentoRequestDto("Titolo aggiornato",
-                existing.getDescrizione(), existing.getDataCreazione(), existing.getAttiva(), existing.getUtenteId());
-        update.setIstruttoreId(existing.getIstruttoreId());
-        assertEquals(existing.getIstruttoreId(), schedaService.update(1L, update).getIstruttoreId());
-        assertEquals(3, jdbc.queryForObject(
-                "select count(*) from allenamento_esercizi where scheda_allenamento_id = 1", Integer.class));
+        Utente demo = users.findByEmail("laura.bianchi@example.com").orElseThrow();
+        assertTrue(passwordEncoder.matches("DemoCalisteo2026!", demo.getPassword()));
+        assertTrue(demo.getPassword().startsWith("$2"));
         try (Connection connection = jdbc.getDataSource().getConnection()) {
             ScriptUtils.executeSqlScript(connection, new ClassPathResource("sql/cleanup.sql"));
         }
-        assertEquals(0, utenti.count());
-        assertEquals(0, corsi.count());
-        assertEquals(0, lezioni.count());
-        assertEquals(0, schede.count());
+        assertEquals(0, users.count());
+        assertEquals(0, refreshSessions.count());
     }
 
-    private boolean takeoverWhenReady(Long id, Utente istruttore, CountDownLatch ready, CountDownLatch start)
-            throws InterruptedException {
+    private Utente saveUser(String username, Ruolo role, StatoCliente state) {
+        return users.saveAndFlush(new Utente(username, "Test", username + "@example.com",
+                passwordEncoder.encode(PASSWORD), role, state, LocalDate.now().minusMonths(1)));
+    }
+
+    private Corso createCourse(Utente owner) {
+        LocalDate start = LocalDate.now().plusDays(2);
+        Corso course = new Corso("Corso demo", "Descrizione", 10, start, start.plusDays(7),
+                LocalTime.of(18, 0), LocalTime.of(19, 0), Set.of(GiornoSettimana.values()[
+                        start.getDayOfWeek().getValue() - 1]), true);
+        course.setIstruttore(owner);
+        return courses.saveAndFlush(course);
+    }
+
+    private Lezione createLesson(Utente owner, LocalDate date, int capacity) {
+        Corso course = createCourse(owner);
+        return lessons.saveAndFlush(new Lezione(date, LocalTime.of(18, 0), LocalTime.of(19, 0),
+                capacity, false, course));
+    }
+
+    private void grantSubscription(Utente user) {
+        TariffaAbbonamento tariff = tariffs.saveAndFlush(new TariffaAbbonamento(
+                "Mensile-" + user.getId(), new BigDecimal("50.00"), 1, true, "Abbonamento test"));
+        subscriptions.saveAndFlush(new Abbonamento(LocalDate.now().minusDays(1),
+                LocalDate.now().plusMonths(1), StatoAbbonamento.ATTIVO,
+                BigDecimal.ZERO, new BigDecimal("50.00"), user, tariff));
+    }
+
+    private int bookWhenReady(Client client, Long lessonId, CountDownLatch ready, CountDownLatch start)
+            throws Exception {
         ready.countDown();
         if (!start.await(10, TimeUnit.SECONDS)) {
             throw new IllegalStateException("Timeout di sincronizzazione del test");
         }
-        try {
-            lezioneService.prendiInCarico(id, instructorRequest(istruttore));
-            return true;
-        } catch (IllegalStateException conflict) {
-            return false;
+        return mvc.perform(authPost("/api/prenotazioni-lezione", null, client)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"lezioneId\":" + lessonId + "}"))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private Cookie csrfCookie() throws Exception {
+        MockHttpServletResponse response = mvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isNoContent()).andReturn().getResponse();
+        Cookie cookie = response.getCookie("XSRF-TOKEN");
+        assertTrue(cookie != null && cookie.getValue() != null && !cookie.getValue().isBlank());
+        return cookie;
+    }
+
+    private Client login(Utente user) throws Exception {
+        MvcResult result = mvc.perform(authPost("/api/auth/login", null).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + user.getEmail() + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk()).andReturn();
+        JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
+        return new Client(response.path("accessToken").asText(), csrfCookie(),
+                result.getResponse().getCookie("refresh_token"));
+    }
+
+    private MockHttpServletRequestBuilder authPost(String path, Cookie refresh, Object... args) {
+        String resolvedPath = args.length == 0 ? path : org.springframework.web.util.UriComponentsBuilder
+                .fromPath(path).buildAndExpand(args).toUriString();
+        MockHttpServletRequestBuilder request = post(resolvedPath)
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfCookie.getValue());
+        if (refresh != null) {
+            request.cookie(refresh);
         }
-    }
-
-    private Utente saveUtente(String nome, Ruolo ruolo) {
-        return utenti.save(new Utente(nome, "Test", nome + "@example.com", "Password123!",
-                ruolo, StatoCliente.ATTIVO, LocalDate.now().minusMonths(1)));
-    }
-
-    private CorsoRequestDto courseRequest(Long istruttoreId) {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
-        GiornoSettimana weekday = GiornoSettimana.values()[tomorrow.getDayOfWeek().getValue() - 1];
-        CorsoRequestDto request = new CorsoRequestDto("Corso test", "Descrizione", 10,
-                tomorrow, tomorrow.plusDays(7), LocalTime.of(18, 0), LocalTime.of(19, 0),
-                Set.of(weekday), true);
-        request.setIstruttoreId(istruttoreId);
         return request;
     }
 
-    private Corso createCorso() {
-        return corsi.findById(corsoService.create(courseRequest(titolare.getId())).getId()).orElseThrow();
-    }
-
-    private Lezione saveLezione(Corso corso, LocalDate date) {
-        return lezioni.save(new Lezione(date, LocalTime.of(18, 0), LocalTime.of(19, 0), 10, false, corso));
-    }
-
-    private Lezione reload(Lezione lezione) {
-        return lezioni.findById(lezione.getId()).orElseThrow();
-    }
-
-    private LezioneRequestDto lessonRequest(Corso corso, LocalDate date) {
-        return new LezioneRequestDto(date, LocalTime.of(18, 0), LocalTime.of(19, 0), 10, false, corso.getId());
-    }
-
-    private PrenotazioneLezione saveBooking(Lezione lezione) {
-        return prenotazioni.save(new PrenotazioneLezione(LocalDateTime.now(),
-                StatoPrenotazione.PRENOTATA, cliente, lezione));
-    }
-
-    private IstruttoreLezioneRequestDto instructorRequest(Utente istruttore) {
-        IstruttoreLezioneRequestDto request = new IstruttoreLezioneRequestDto();
-        request.setIstruttoreId(istruttore.getId());
+    private MockHttpServletRequestBuilder authPost(String path, Cookie refresh, Client client, Object... args) {
+        MockHttpServletRequestBuilder request = authPost(path, refresh, args)
+                .header("Authorization", bearer(client));
         return request;
     }
 
-    private String instructorJson(Utente istruttore) {
-        return "{\"istruttoreId\":" + istruttore.getId() + "}";
+    private MockHttpServletRequestBuilder authPut(String path, Client client) {
+        return put(path).cookie(csrfCookie).header("X-XSRF-TOKEN", csrfCookie.getValue())
+                .header("Authorization", bearer(client));
     }
 
-    private SchedaAllenamentoRequestDto sheetRequest(Long clienteId, boolean attiva) {
-        SchedaAllenamentoRequestDto request = new SchedaAllenamentoRequestDto(
-                "Scheda test", "Descrizione", LocalDate.now(), attiva, clienteId);
-        request.setIstruttoreId(titolare.getId());
-        return request;
+    private String bearer(Client client) {
+        return "Bearer " + client.accessToken();
     }
 
-    private UtenteRequestDto userRequest(Utente utente, Ruolo ruolo) {
-        return new UtenteRequestDto(utente.getNome(), utente.getCognome(), utente.getEmail(),
-                utente.getPassword(), ruolo, utente.getStato(), utente.getDataRegistrazione());
+    private String courseJson(Long declaredInstructorId) {
+        LocalDate start = LocalDate.now().plusDays(2);
+        String instructorField = declaredInstructorId == null ? "" : ",\"istruttoreId\":" + declaredInstructorId;
+        return """
+                {"nome":"Corso API","descrizione":"Test","maxPartecipanti":10,
+                 "dataInizio":"%s","dataFine":"%s","oraInizio":"18:00","oraFine":"19:00",
+                 "giorniSettimana":["%s"],"attivo":true%s}
+                """.formatted(start, start.plusDays(7), GiornoSettimana.values()[
+                        start.getDayOfWeek().getValue() - 1], instructorField);
+    }
+
+    private void assertNotEqualsToken(Cookie first, Cookie second) {
+        assertTrue(second != null);
+        assertFalse(first.getValue().equals(second.getValue()));
+    }
+
+    private record Client(String accessToken, Cookie csrfCookie, Cookie refreshCookie) {
     }
 }

@@ -1,17 +1,23 @@
 package it.sdf.calisteo.service;
 
-import it.sdf.calisteo.dto.PrenotazioneLezioneRequestDto;
+import it.sdf.calisteo.dto.PrenotazioneLezioneCreateRequestDto;
 import it.sdf.calisteo.dto.PrenotazioneLezioneResponseDto;
+import it.sdf.calisteo.entity.Abbonamento;
 import it.sdf.calisteo.entity.Lezione;
 import it.sdf.calisteo.entity.PrenotazioneLezione;
 import it.sdf.calisteo.entity.Utente;
 import it.sdf.calisteo.entity.enums.Ruolo;
+import it.sdf.calisteo.entity.enums.StatoAbbonamento;
+import it.sdf.calisteo.entity.enums.StatoCliente;
 import it.sdf.calisteo.entity.enums.StatoPrenotazione;
+import it.sdf.calisteo.repository.AbbonamentoRepository;
 import it.sdf.calisteo.repository.LezioneRepository;
 import it.sdf.calisteo.repository.PrenotazioneLezioneRepository;
 import it.sdf.calisteo.repository.UtenteRepository;
 import jakarta.persistence.EntityNotFoundException;
+import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,76 +27,91 @@ public class PrenotazioneLezioneService {
     private final PrenotazioneLezioneRepository prenotazioneRepository;
     private final UtenteRepository utenteRepository;
     private final LezioneRepository lezioneRepository;
+    private final AbbonamentoRepository abbonamentoRepository;
 
     public PrenotazioneLezioneService(PrenotazioneLezioneRepository prenotazioneRepository,
-            UtenteRepository utenteRepository, LezioneRepository lezioneRepository) {
+            UtenteRepository utenteRepository, LezioneRepository lezioneRepository,
+            AbbonamentoRepository abbonamentoRepository) {
         this.prenotazioneRepository = prenotazioneRepository;
         this.utenteRepository = utenteRepository;
         this.lezioneRepository = lezioneRepository;
+        this.abbonamentoRepository = abbonamentoRepository;
     }
 
     @Transactional
-    public PrenotazioneLezioneResponseDto create(PrenotazioneLezioneRequestDto request) {
-        validateRequest(request);
-        Utente utente = requireCliente(request.getUtenteId());
-        Lezione lezione = requireLezione(request.getLezioneId());
-        validateReservation(utente, lezione, request.getStato(), null);
-        PrenotazioneLezione entity = toEntity(request);
-        entity.setUtente(utente);
-        entity.setLezione(lezione);
-        return toResponseDto(prenotazioneRepository.save(entity));
+    public PrenotazioneLezioneResponseDto createForCurrentUser(PrenotazioneLezioneCreateRequestDto request) {
+        if (request == null || request.lezioneId() == null || request.lezioneId() <= 0) {
+            throw new IllegalArgumentException("L'ID della lezione è obbligatorio");
+        }
+        if (prenotazioneRepository.acquireBookingWriteLock(request.lezioneId()) == 0) {
+            throw new EntityNotFoundException("Lezione non trovata: " + request.lezioneId());
+        }
+        Utente utente = requireCurrentCliente();
+        Lezione lezione = requireLezione(request.lezioneId());
+        validateBookable(utente, lezione);
+
+        List<PrenotazioneLezione> existingForLesson = prenotazioneRepository.findByLezioneId(lezione.getId());
+        PrenotazioneLezione existing = prenotazioneRepository
+                .findByUtenteIdAndLezioneId(utente.getId(), lezione.getId()).orElse(null);
+        if (existing != null && existing.getStato() != StatoPrenotazione.CANCELLATA) {
+            throw new IllegalStateException("Esiste già una prenotazione per questa lezione");
+        }
+        long occupied = existingForLesson.stream()
+                .filter(item -> item.getStato() == StatoPrenotazione.PRENOTATA
+                        || item.getStato() == StatoPrenotazione.PRESENTE)
+                .count();
+        if (lezione.getMaxPartecipanti() == null || occupied >= lezione.getMaxPartecipanti()) {
+            throw new IllegalStateException("La lezione ha raggiunto il numero massimo di partecipanti");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        PrenotazioneLezione booking = existing == null
+                ? new PrenotazioneLezione(now, StatoPrenotazione.PRENOTATA, utente, lezione)
+                : existing;
+        booking.setDataPrenotazione(now);
+        booking.setStato(StatoPrenotazione.PRENOTATA);
+        booking.setUtente(utente);
+        booking.setLezione(lezione);
+        return toResponseDto(prenotazioneRepository.save(booking));
     }
 
     @Transactional
-    public PrenotazioneLezioneResponseDto update(Long id, PrenotazioneLezioneRequestDto request) {
-        PrenotazioneLezione entity = requirePrenotazione(id);
-        validateRequest(request);
-        Utente utente = requireCliente(request.getUtenteId());
-        Lezione lezione = requireLezione(request.getLezioneId());
-        validateReservation(utente, lezione, request.getStato(), id);
-        PrenotazioneLezione updated = toEntity(request);
-        entity.setDataPrenotazione(updated.getDataPrenotazione());
-        entity.setStato(updated.getStato());
-        entity.setUtente(utente);
-        entity.setLezione(lezione);
-        return toResponseDto(prenotazioneRepository.save(entity));
-    }
-
-    @Transactional
-    public void delete(Long id) {
-        prenotazioneRepository.delete(requirePrenotazione(id));
+    public PrenotazioneLezioneResponseDto cancelForCurrentUser(Long id) {
+        PrenotazioneLezione booking = requireOwnedBooking(id);
+        if (prenotazioneRepository.acquireBookingWriteLock(booking.getLezione().getId()) == 0) {
+            throw new EntityNotFoundException("Prenotazione non trovata: " + id);
+        }
+        booking = requireOwnedBooking(id);
+        if (booking.getStato() != StatoPrenotazione.PRENOTATA) {
+            throw new IllegalStateException("È possibile cancellare solo una prenotazione attiva");
+        }
+        LocalDateTime startsAt = booking.getLezione().getDataLezione().atTime(booking.getLezione().getOraInizio());
+        if (!startsAt.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("La prenotazione non può essere cancellata dopo l'inizio della lezione");
+        }
+        booking.setStato(StatoPrenotazione.CANCELLATA);
+        return toResponseDto(prenotazioneRepository.save(booking));
     }
 
     @Transactional(readOnly = true)
     public PrenotazioneLezioneResponseDto getById(Long id) {
-        return toResponseDto(requirePrenotazione(id));
+        return toResponseDto(requireOwnedBooking(id));
     }
 
     @Transactional(readOnly = true)
     public List<PrenotazioneLezioneResponseDto> getAll() {
-        return prenotazioneRepository.findAll().stream().map(this::toResponseDto).toList();
+        return prenotazioneRepository.findByUtenteId(AuthenticatedActor.requireId()).stream()
+                .map(this::toResponseDto).toList();
     }
 
-    private PrenotazioneLezione requirePrenotazione(Long id) {
-        return prenotazioneRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Prenotazione lezione non trovata: " + id));
-    }
-
-    private void validateRequest(PrenotazioneLezioneRequestDto request) {
-        if (request == null || request.getUtenteId() == null || request.getLezioneId() == null
-                || request.getStato() == null) {
-            throw new IllegalArgumentException("Utente, lezione e stato sono obbligatori per la prenotazione");
-        }
-    }
-
-    private Utente requireCliente(Long id) {
-        Utente utente = utenteRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Utente non trovato: " + id));
-        if (utente.getRuolo() == Ruolo.AMMINISTRATORE) {
-            throw new IllegalArgumentException("Un amministratore non può prenotare lezioni");
-        }
+    private Utente requireCurrentCliente() {
+        Utente utente = utenteRepository.findById(AuthenticatedActor.requireId())
+                .orElseThrow(() -> new EntityNotFoundException("Utente autenticato non trovato"));
         if (utente.getRuolo() != Ruolo.CLIENTE) {
-            throw new IllegalArgumentException("Solo un cliente può prenotare lezioni");
+            throw new AccessDeniedException("Solo un cliente può prenotare lezioni");
+        }
+        if (utente.getStato() == StatoCliente.SOSPESO) {
+            throw new IllegalStateException("Un cliente sospeso non può prenotare lezioni");
         }
         return utente;
     }
@@ -100,40 +121,45 @@ public class PrenotazioneLezioneService {
                 .orElseThrow(() -> new EntityNotFoundException("Lezione non trovata: " + id));
     }
 
-    private void validateReservation(Utente utente, Lezione lezione, StatoPrenotazione stato, Long excludedId) {
-        boolean occupiesSeat = stato == StatoPrenotazione.PRENOTATA || stato == StatoPrenotazione.PRESENTE;
-        if (!occupiesSeat) {
-            return;
+    private void validateBookable(Utente utente, Lezione lezione) {
+        LocalDateTime startsAt = lezione.getDataLezione().atTime(lezione.getOraInizio());
+        if (!startsAt.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("Non è possibile prenotare una lezione già iniziata");
         }
         if (Boolean.TRUE.equals(lezione.getAnnullata())) {
             throw new IllegalStateException("Non è possibile prenotare una lezione annullata");
         }
-        List<PrenotazioneLezione> existing = prenotazioneRepository.findByLezioneId(lezione.getId());
-        boolean duplicate = existing.stream().anyMatch(prenotazione -> !prenotazione.getId().equals(excludedId)
-                && prenotazione.getUtente().getId().equals(utente.getId())
-                && (prenotazione.getStato() == StatoPrenotazione.PRENOTATA
-                        || prenotazione.getStato() == StatoPrenotazione.PRESENTE));
-        if (duplicate) {
-            throw new IllegalStateException("L'utente ha già una prenotazione attiva per questa lezione");
+        if (lezione.getIstruttore() == null) {
+            throw new IllegalStateException("La lezione non ha un istruttore assegnato");
         }
-        long postiOccupati = existing.stream().filter(prenotazione -> !prenotazione.getId().equals(excludedId))
-                .filter(prenotazione -> prenotazione.getStato() == StatoPrenotazione.PRENOTATA
-                        || prenotazione.getStato() == StatoPrenotazione.PRESENTE)
-                .count();
-        if (lezione.getMaxPartecipanti() == null || postiOccupati >= lezione.getMaxPartecipanti()) {
-            throw new IllegalStateException("La lezione ha raggiunto il numero massimo di partecipanti");
+        boolean covered = abbonamentoRepository
+                .existsByUtenteIdAndStatoAndDataInizioLessThanEqualAndDataFineGreaterThanEqual(
+                        utente.getId(), StatoAbbonamento.ATTIVO,
+                        lezione.getDataLezione(), lezione.getDataLezione());
+        if (!covered) {
+            throw new IllegalStateException("È necessario un abbonamento attivo valido alla data della lezione");
         }
     }
 
-    private PrenotazioneLezione toEntity(PrenotazioneLezioneRequestDto request) {
-        return new PrenotazioneLezione(request.getDataPrenotazione(), request.getStato(), null, null);
+    private PrenotazioneLezione requireOwnedBooking(Long id) {
+        PrenotazioneLezione booking = prenotazioneRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Prenotazione non trovata: " + id));
+        if (!booking.getUtente().getId().equals(AuthenticatedActor.requireId())) {
+            throw new EntityNotFoundException("Prenotazione non trovata: " + id);
+        }
+        return booking;
     }
 
     private PrenotazioneLezioneResponseDto toResponseDto(PrenotazioneLezione prenotazione) {
-        return new PrenotazioneLezioneResponseDto(prenotazione.getId(), prenotazione.getDataPrenotazione(),
-                prenotazione.getStato(),
-                prenotazione.getUtente() == null ? null : prenotazione.getUtente().getId(),
-                prenotazione.getLezione() == null ? null : prenotazione.getLezione().getId(),
+        PrenotazioneLezioneResponseDto response = new PrenotazioneLezioneResponseDto(prenotazione.getId(),
+                prenotazione.getDataPrenotazione(),
+                prenotazione.getStato(), prenotazione.getUtente().getId(), prenotazione.getLezione().getId(),
                 prenotazione.getCreated(), prenotazione.getUpdated());
+        response.setDataLezione(prenotazione.getLezione().getDataLezione());
+        response.setOraInizio(prenotazione.getLezione().getOraInizio());
+        response.setOraFine(prenotazione.getLezione().getOraFine());
+        response.setCorsoId(prenotazione.getLezione().getCorso().getId());
+        response.setNomeCorso(prenotazione.getLezione().getCorso().getNome());
+        return response;
     }
 }

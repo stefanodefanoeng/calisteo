@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
 /**
@@ -15,7 +16,8 @@ import java.time.LocalDateTime;
  * una prenotazione confermata per una lezione di spinning.
  */
 @Entity
-@Table(name = "prenotazioni_lezione")
+@Table(name = "prenotazioni_lezione", uniqueConstraints = @UniqueConstraint(
+        name = "uk_prenotazione_utente_lezione", columnNames = { "utente_id", "lezione_id" }))
 public class PrenotazioneLezione extends BaseEntity {
 
     @Column(nullable = false)

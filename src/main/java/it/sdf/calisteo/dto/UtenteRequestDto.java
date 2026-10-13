@@ -27,7 +27,6 @@ public class UtenteRequestDto {
     @Size(max = 255)
     private String email;
 
-    @NotBlank
     @Size(min = 8, max = 100)
     private String password;
 

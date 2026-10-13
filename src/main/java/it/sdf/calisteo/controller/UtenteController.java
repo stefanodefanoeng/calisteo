@@ -2,6 +2,8 @@ package it.sdf.calisteo.controller;
 
 import it.sdf.calisteo.dto.UtenteRequestDto;
 import it.sdf.calisteo.dto.UtenteResponseDto;
+import it.sdf.calisteo.dto.ResetPasswordRequestDto;
+import it.sdf.calisteo.dto.UtenteSelettoreDto;
 import it.sdf.calisteo.service.UtenteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -19,9 +21,13 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/utenti")
+@PreAuthorize("hasRole('AMMINISTRATORE')")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Utenti", description = "Gestione di clienti, istruttori e amministratori")
 public class UtenteController {
 
@@ -32,7 +38,7 @@ public class UtenteController {
     }
 
     @PostMapping
-    @Operation(summary = "Crea un utente", description = "Registra un nuovo cliente o amministratore.")
+    @Operation(summary = "Crea un utente", description = "L'amministratore può creare solo CLIENTE o ISTRUTTORE.")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Utente creato"),
             @ApiResponse(responseCode = "400", description = "Richiesta non valida"),
             @ApiResponse(responseCode = "409", description = "Email già utilizzata") })
@@ -53,6 +59,19 @@ public class UtenteController {
     @ApiResponse(responseCode = "200", description = "Elenco utenti restituito")
     public ResponseEntity<List<UtenteResponseDto>> getAll() {
         return ResponseEntity.ok(utenteService.getAll());
+    }
+
+    @GetMapping("/selettore-clienti")
+    @PreAuthorize("hasRole('ISTRUTTORE')")
+    public ResponseEntity<List<UtenteSelettoreDto>> getClientSelector() {
+        return ResponseEntity.ok(utenteService.getClientSelector());
+    }
+
+    @PostMapping("/{id}/reset-password")
+    public ResponseEntity<Void> resetPassword(@PathVariable Long id,
+            @Valid @RequestBody ResetPasswordRequestDto request) {
+        utenteService.resetPassword(id, request.nuovaPassword());
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")

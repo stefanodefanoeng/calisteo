@@ -38,9 +38,8 @@ public class CorsoRequestDto {
     private Set<GiornoSettimana> giorniSettimana;
     @NotNull
     private Boolean attivo;
-    @NotNull
     @Positive
-    @Schema(description = "ID di un utente con ruolo ISTRUTTORE. Non autentica il chiamante.")
+    @Schema(description = "ID istruttore opzionale; se specificato deve corrispondere all'istruttore autenticato.")
     private Long istruttoreId;
 
     public CorsoRequestDto() {
