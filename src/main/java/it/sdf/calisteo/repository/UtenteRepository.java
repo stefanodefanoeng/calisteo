@@ -17,4 +17,6 @@ public interface UtenteRepository extends JpaRepository<Utente, Long> {
     List<Utente> findByRuoloOrderByCognomeAscNomeAsc(Ruolo ruolo);
 
     boolean existsByRuolo(Ruolo ruolo);
+
+    long countByRuolo(Ruolo ruolo);
 }

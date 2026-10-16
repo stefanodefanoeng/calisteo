@@ -5,6 +5,7 @@ import { Role } from './core/models';
 const resource = () => import('./features/resource').then(m => m.ResourcePage);
 const dashboard = () => import('./features/dashboard').then(m => m.DashboardPage);
 const client = () => import('./features/client').then(m => m.ClientPage);
+const orphans = () => import('./features/orphans').then(m => m.OrphansPage);
 const allRoles: Role[] = ['AMMINISTRATORE', 'ISTRUTTORE', 'CLIENTE'];
 export const routes: Routes = [
   { path: '', title: 'Calisteo · Corsi e allenamenti', loadComponent: () => import('./features/public').then(m => m.PublicPage) },
@@ -14,16 +15,20 @@ export const routes: Routes = [
   {
     path: 'admin', canActivate: [roleGuard], data: { roles: ['AMMINISTRATORE'] }, children: [
       { path: '', title: 'Amministrazione · Calisteo', loadComponent: dashboard },
-      ...['clienti', 'istruttori', 'tariffe', 'abbonamenti', 'pagamenti'].map(key => ({
+      { path: 'da-assegnare', title: 'Elementi da assegnare · Calisteo', loadComponent: orphans },
+      ...['clienti', 'istruttori', 'amministratori', 'tariffe', 'abbonamenti', 'pagamenti', 'prenotazioni'].map(key => ({
         path: key, title: `${key} · Calisteo`, data: { resource: key }, loadComponent: resource,
       })),
+      { path: 'schede', title: 'Schede · Calisteo', data: { resource: 'schede-admin' }, loadComponent: resource },
+      { path: 'esercizi', title: 'Esercizi · Calisteo', data: { resource: 'esercizi-admin' }, loadComponent: resource },
     ],
   },
   {
     path: 'istruttore', canActivate: [roleGuard], data: { roles: ['ISTRUTTORE'] }, children: [
       { path: '', title: 'Area istruttore · Calisteo', loadComponent: dashboard },
+      { path: 'da-assegnare', title: 'Elementi da assegnare · Calisteo', loadComponent: orphans },
       { path: 'schede/:id/esercizi', title: 'Esercizi scheda · Calisteo', data: { resource: 'prescrizioni' }, loadComponent: resource },
-      ...['corsi', 'lezioni', 'disponibili', 'schede', 'esercizi'].map(key => ({
+      ...['corsi', 'lezioni', 'prenotazioni', 'disponibili', 'schede', 'esercizi'].map(key => ({
         path: key, title: `${key} · Calisteo`, data: { resource: key }, loadComponent: resource,
       })),
     ],

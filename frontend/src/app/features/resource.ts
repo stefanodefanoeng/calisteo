@@ -12,7 +12,7 @@ import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/materi
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
-import { Confirm } from '../shared/confirm';
+import { Confirm, ConfirmData } from '../shared/confirm';
 import { Field, FieldValue, ResourceConfig, resources, Row } from './resource.config';
 
 function italianPaginator(): MatPaginatorIntl {
@@ -35,7 +35,7 @@ function italianPaginator(): MatPaginatorIntl {
     <div class="page-heading"><h1>{{ config.title }}</h1><div class="actions">
       @if (config.prescriptions) { <a mat-button routerLink="/istruttore/schede">Torna alle schede</a> }
       <button mat-button (click)="load()" [disabled]="busy()">Aggiorna</button>
-      @if (!config.available) { <button mat-flat-button (click)="edit()" [disabled]="busy()">Nuovo</button> }
+      @if (!config.available && !config.deleteOnly) { <button mat-flat-button (click)="edit()" [disabled]="busy()">Nuovo</button> }
     </div></div>
     @if (config.available) { <p>Prendi in carico una lezione senza cambiare orari o prenotazioni.</p> }
     @if (config.endpoint === 'lezioni') { <p class="muted">La rinuncia rende la lezione disponibile ad altri istruttori. L’annullamento blocca invece la lezione.</p> }
@@ -117,7 +117,7 @@ function italianPaginator(): MatPaginatorIntl {
                 @if (config.available) {
                   <button mat-button (click)="lessonAction(row,'presa-in-carico')" [disabled]="busy()">Prendi in carico</button>
                 } @else {
-                  <button mat-button (click)="edit(row)" [disabled]="busy()">Modifica</button>
+                  @if (!config.deleteOnly) { <button mat-button (click)="edit(row)" [disabled]="busy()">Modifica</button> }
                   @if (config.endpoint === 'lezioni' && canRelease(row)) {
                     <button mat-button (click)="lessonAction(row,'rinuncia')" [disabled]="busy()">Rinuncia</button>
                   }
@@ -266,9 +266,18 @@ export class ResourcePage {
   }
 
   async remove(row: Row): Promise<void> {
-    const message = this.config.deleteLabel ? 'Segnare questo abbonamento come scaduto?' : 'Eliminare questo elemento? I vincoli sui dati collegati saranno verificati dal server.';
-    if (!await this.confirm(message)) return;
-    await this.mutate(() => this.api.delete(`${this.config.endpoint}/${row.id}`), 'Operazione completata.');
+    if (this.busy()) return;
+    this.busy.set(true); this.error.set(''); this.success.set('');
+    try {
+      const confirmation = this.config.deletionPreview
+        ? await this.api.get<ConfirmData>(`${this.config.endpoint}/${row.id}/eliminazione-preview`)
+        : 'Eliminare questo elemento?';
+      if (!await this.confirm(confirmation)) return;
+      await this.api.delete(`${this.config.endpoint}/${row.id}`);
+      this.success.set('Eliminazione completata.');
+      await this.load();
+    } catch (error) { this.error.set(errorMessage(error)); }
+    finally { this.busy.set(false); }
   }
 
   canRelease(row: Row): boolean {
@@ -302,8 +311,8 @@ export class ResourcePage {
     catch (error) { this.error.set(errorMessage(error)); }
     finally { this.busy.set(false); }
   }
-  private async confirm(message: string): Promise<boolean> {
-    return await firstValueFrom(this.dialog.open<Confirm, string, boolean>(Confirm, { data: message }).afterClosed()) === true;
+  private async confirm(message: string | ConfirmData): Promise<boolean> {
+    return await firstValueFrom(this.dialog.open<Confirm, string | ConfirmData, boolean>(Confirm, { data: message }).afterClosed()) === true;
   }
   paginate(event: PageEvent): void { this.pageIndex.set(event.pageIndex); this.pageSize.set(event.pageSize); }
   setSearch(event: Event): void {

@@ -159,8 +159,8 @@ INSERT INTO utenti (
         ruolo,
         stato,
         data_registrazione,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT id,
     nome,
@@ -209,8 +209,8 @@ INSERT INTO tariffe_abbonamento (
         durata_mesi,
         prezzo,
         attiva,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT id,
     nome,
@@ -270,8 +270,8 @@ INSERT INTO esercizi (
         nome,
         descrizione,
         gruppo_muscolare,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT id,
     nome,
@@ -323,8 +323,8 @@ INSERT INTO corsi (
         ora_inizio,
         ora_fine,
         attivo,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT id,
     CASE WHEN id = 2 THEN 6 ELSE 5 END,
@@ -440,8 +440,8 @@ INSERT INTO abbonamenti (
         stato,
         importo_totale_pagato,
         importo_residuo,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT id,
     utente,
@@ -513,8 +513,8 @@ INSERT INTO pagamenti (
         data_pagamento,
         metodo_pagamento,
         note,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT d.id,
     a.id,
@@ -546,10 +546,10 @@ SET importo_totale_pagato = (
         FROM pagamenti p
         WHERE p.abbonamento_id = abbonamenti.id
     ),
-    updated = MAX(
-        created,
+    updated_at = MAX(
+        created_at,
         (
-            SELECT MAX(p.created)
+            SELECT MAX(p.created_at)
             FROM pagamenti p
             WHERE p.abbonamento_id = abbonamenti.id
         )
@@ -576,8 +576,8 @@ INSERT INTO lezioni (
         ora_fine,
         max_partecipanti,
         annullata,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT d.id,
     c.id,
@@ -638,8 +638,8 @@ INSERT INTO prenotazioni_lezione (
         lezione_id,
         stato,
         data_prenotazione,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT id,
     utente,
@@ -688,8 +688,8 @@ INSERT INTO schede_allenamento (
         descrizione,
         data_creazione,
         attiva,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT id,
     utente,
@@ -820,8 +820,8 @@ INSERT INTO allenamento_esercizi (
         ripetizioni,
         recupero_secondi,
         note,
-        created,
-        updated
+        created_at,
+        updated_at
     )
 SELECT id,
     scheda,

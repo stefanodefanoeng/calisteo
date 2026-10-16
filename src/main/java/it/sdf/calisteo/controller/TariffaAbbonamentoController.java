@@ -2,6 +2,7 @@ package it.sdf.calisteo.controller;
 
 import it.sdf.calisteo.dto.TariffaAbbonamentoRequestDto;
 import it.sdf.calisteo.dto.TariffaAbbonamentoResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.service.TariffaAbbonamentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -76,11 +77,17 @@ public class TariffaAbbonamentoController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('AMMINISTRATORE')")
-    @Operation(summary = "Disattiva una tariffa", description = "Disattiva la tariffa senza rimuoverla dallo storico degli abbonamenti.")
-    @ApiResponses({ @ApiResponse(responseCode = "204", description = "Tariffa disattivata"),
+    @Operation(summary = "Elimina una tariffa e gli abbonamenti e pagamenti collegati")
+    @ApiResponses({ @ApiResponse(responseCode = "204", description = "Tariffa eliminata"),
             @ApiResponse(responseCode = "404", description = "Tariffa non trovata") })
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         tariffaService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/eliminazione-preview")
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
+    public ResponseEntity<DeletionPreviewDto> previewDelete(@PathVariable Long id) {
+        return ResponseEntity.ok(tariffaService.previewDelete(id));
     }
 }

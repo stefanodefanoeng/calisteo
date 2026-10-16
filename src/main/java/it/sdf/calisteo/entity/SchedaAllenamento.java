@@ -34,8 +34,8 @@ public class SchedaAllenamento extends BaseEntity {
     @JoinColumn(name = "utente_id")
     private Utente utente;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "istruttore_id", nullable = false, updatable = false)
+    @ManyToOne
+    @JoinColumn(name = "istruttore_id")
     private Utente istruttore;
 
     @OneToMany(mappedBy = "schedaAllenamento")

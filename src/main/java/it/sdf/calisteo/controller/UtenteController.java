@@ -4,6 +4,7 @@ import it.sdf.calisteo.dto.UtenteRequestDto;
 import it.sdf.calisteo.dto.UtenteResponseDto;
 import it.sdf.calisteo.dto.ResetPasswordRequestDto;
 import it.sdf.calisteo.dto.UtenteSelettoreDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.service.UtenteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -67,6 +68,11 @@ public class UtenteController {
         return ResponseEntity.ok(utenteService.getClientSelector());
     }
 
+    @GetMapping("/selettore-istruttori")
+    public ResponseEntity<List<UtenteSelettoreDto>> getInstructorSelector() {
+        return ResponseEntity.ok(utenteService.getInstructorSelector());
+    }
+
     @PostMapping("/{id}/reset-password")
     public ResponseEntity<Void> resetPassword(@PathVariable Long id,
             @Valid @RequestBody ResetPasswordRequestDto request) {
@@ -94,5 +100,10 @@ public class UtenteController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         utenteService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/eliminazione-preview")
+    public ResponseEntity<DeletionPreviewDto> previewDelete(@PathVariable Long id) {
+        return ResponseEntity.ok(utenteService.previewDelete(id));
     }
 }

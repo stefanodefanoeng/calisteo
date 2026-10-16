@@ -30,13 +30,20 @@ import { panel } from './core/models';
         @if (user.ruolo === 'AMMINISTRATORE') {
           <a routerLink="/admin/clienti" routerLinkActive="active">Clienti</a>
           <a routerLink="/admin/istruttori" routerLinkActive="active">Istruttori</a>
+          <a routerLink="/admin/amministratori" routerLinkActive="active">Amministratori</a>
           <a routerLink="/admin/tariffe" routerLinkActive="active">Tariffe</a>
           <a routerLink="/admin/abbonamenti" routerLinkActive="active">Abbonamenti</a>
           <a routerLink="/admin/pagamenti" routerLinkActive="active">Pagamenti</a>
+          <a routerLink="/admin/prenotazioni" routerLinkActive="active">Prenotazioni</a>
+          <a routerLink="/admin/schede" routerLinkActive="active">Schede</a>
+          <a routerLink="/admin/esercizi" routerLinkActive="active">Esercizi</a>
+          <a routerLink="/admin/da-assegnare" routerLinkActive="active">Da assegnare</a>
         }
         @if (user.ruolo === 'ISTRUTTORE') {
           <a routerLink="/istruttore/corsi" routerLinkActive="active">Corsi</a>
           <a routerLink="/istruttore/lezioni" routerLinkActive="active">Lezioni</a>
+          <a routerLink="/istruttore/prenotazioni" routerLinkActive="active">Prenotazioni</a>
+          <a routerLink="/istruttore/da-assegnare" routerLinkActive="active">Da assegnare</a>
           <a routerLink="/istruttore/disponibili" routerLinkActive="active">Subentri</a>
           <a routerLink="/istruttore/schede" routerLinkActive="active">Schede</a>
           <a routerLink="/istruttore/esercizi" routerLinkActive="active">Catalogo esercizi</a>

@@ -1,6 +1,9 @@
 package it.sdf.calisteo.service;
 
+import java.util.Optional;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 public final class AuthenticatedActor {
@@ -9,15 +12,20 @@ public final class AuthenticatedActor {
     }
 
     public static Long requireId() {
+        return findId().orElseThrow(() -> new AccessDeniedException("Autenticazione richiesta"));
+    }
+
+    public static Optional<Long> findId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken
                 || authentication.getName() == null || authentication.getName().isBlank()) {
-            throw new org.springframework.security.access.AccessDeniedException("Autenticazione richiesta");
+            return Optional.empty();
         }
         try {
-            return Long.valueOf(authentication.getName());
+            return Optional.of(Long.valueOf(authentication.getName()));
         } catch (NumberFormatException exception) {
-            throw new org.springframework.security.access.AccessDeniedException("Identità autenticata non valida");
+            throw new AccessDeniedException("Identità autenticata non valida");
         }
     }
 }

@@ -2,6 +2,7 @@ package it.sdf.calisteo.service;
 
 import it.sdf.calisteo.dto.PrenotazioneLezioneCreateRequestDto;
 import it.sdf.calisteo.dto.PrenotazioneLezioneResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.entity.Abbonamento;
 import it.sdf.calisteo.entity.Lezione;
 import it.sdf.calisteo.entity.PrenotazioneLezione;
@@ -18,6 +19,7 @@ import jakarta.persistence.EntityNotFoundException;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -100,8 +102,35 @@ public class PrenotazioneLezioneService {
 
     @Transactional(readOnly = true)
     public List<PrenotazioneLezioneResponseDto> getAll() {
-        return prenotazioneRepository.findByUtenteId(AuthenticatedActor.requireId()).stream()
+        List<PrenotazioneLezione> bookings = isStaff()
+                ? (isInstructor()
+                        ? prenotazioneRepository.findByLezioneIstruttoreId(AuthenticatedActor.requireId())
+                        : prenotazioneRepository.findAll())
+                : prenotazioneRepository.findByUtenteId(AuthenticatedActor.requireId());
+        return bookings.stream()
                 .map(this::toResponseDto).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DeletionPreviewDto previewDelete(Long id) {
+        PrenotazioneLezione booking = requireStaffBooking(id);
+        return new DeletionPreviewDto("Eliminare definitivamente la prenotazione #" + id + "?",
+                List.of("Cliente: " + booking.getUtente().getNome() + " " + booking.getUtente().getCognome(),
+                        "Lezione: #" + booking.getLezione().getId() + " — " + booking.getLezione().getDataLezione(),
+                        "Stato: " + booking.getStato(),
+                        "La capienza disponibile verrà ricalcolata dalle prenotazioni rimaste."),
+                true, null);
+    }
+
+    @Transactional
+    public void deleteByStaff(Long id) {
+        PrenotazioneLezione booking = requireStaffBooking(id);
+        Long lessonId = booking.getLezione().getId();
+        if (prenotazioneRepository.acquireBookingWriteLock(lessonId) == 0) {
+            throw new EntityNotFoundException("Prenotazione non trovata: " + id);
+        }
+        booking = requireStaffBooking(id);
+        prenotazioneRepository.delete(booking);
     }
 
     private Utente requireCurrentCliente() {
@@ -150,11 +179,36 @@ public class PrenotazioneLezioneService {
         return booking;
     }
 
+    private PrenotazioneLezione requireStaffBooking(Long id) {
+        if (!isStaff()) {
+            throw new AccessDeniedException("Solo un amministratore o un istruttore può eliminare prenotazioni");
+        }
+        PrenotazioneLezione booking = prenotazioneRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Prenotazione non trovata: " + id));
+        if (isInstructor() && (booking.getLezione().getIstruttore() == null
+                || !booking.getLezione().getIstruttore().getId().equals(AuthenticatedActor.requireId()))) {
+            throw new AccessDeniedException("L'istruttore può eliminare solo prenotazioni delle proprie lezioni");
+        }
+        return booking;
+    }
+
+    private boolean isInstructor() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ISTRUTTORE"));
+    }
+
+    private boolean isStaff() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ISTRUTTORE")
+                        || authority.getAuthority().equals("ROLE_AMMINISTRATORE"));
+    }
+
     private PrenotazioneLezioneResponseDto toResponseDto(PrenotazioneLezione prenotazione) {
         PrenotazioneLezioneResponseDto response = new PrenotazioneLezioneResponseDto(prenotazione.getId(),
                 prenotazione.getDataPrenotazione(),
                 prenotazione.getStato(), prenotazione.getUtente().getId(), prenotazione.getLezione().getId(),
-                prenotazione.getCreated(), prenotazione.getUpdated());
+                prenotazione.getCreatedAt(), prenotazione.getCreatedBy(),
+                prenotazione.getUpdatedAt(), prenotazione.getUpdatedBy());
         response.setDataLezione(prenotazione.getLezione().getDataLezione());
         response.setOraInizio(prenotazione.getLezione().getOraInizio());
         response.setOraFine(prenotazione.getLezione().getOraFine());

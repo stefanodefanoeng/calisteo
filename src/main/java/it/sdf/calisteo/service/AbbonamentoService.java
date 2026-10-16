@@ -2,6 +2,7 @@ package it.sdf.calisteo.service;
 
 import it.sdf.calisteo.dto.AbbonamentoRequestDto;
 import it.sdf.calisteo.dto.AbbonamentoResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.entity.Abbonamento;
 import it.sdf.calisteo.entity.Pagamento;
 import it.sdf.calisteo.entity.TariffaAbbonamento;
@@ -87,9 +88,15 @@ public class AbbonamentoService {
     @Transactional
     public void delete(Long id) {
         Abbonamento entity = requireAbbonamento(id);
-        entity.setStato(StatoAbbonamento.SCADUTO);
-        updateAmounts(entity, paymentsFor(id), originalPrice(entity, paymentsFor(id)));
-        abbonamentoRepository.save(entity);
+        pagamentoRepository.deleteByAbbonamentoId(id);
+        abbonamentoRepository.delete(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public DeletionPreviewDto previewDelete(Long id) {
+        Abbonamento entity = requireAbbonamento(id);
+        return new DeletionPreviewDto("Eliminare definitivamente l'abbonamento #" + id + "?",
+                List.of("Pagamenti eliminati: " + paymentsFor(id).size()), true, null);
     }
 
     @Transactional(readOnly = true)
@@ -192,6 +199,7 @@ public class AbbonamentoService {
                 abbonamento.getStato(), abbonamento.getImportoTotalePagato(), abbonamento.getImportoResiduo(),
                 abbonamento.getUtente() == null ? null : abbonamento.getUtente().getId(),
                 abbonamento.getTariffaAbbonamento() == null ? null : abbonamento.getTariffaAbbonamento().getId(),
-                abbonamento.getCreated(), abbonamento.getUpdated());
+                abbonamento.getCreatedAt(), abbonamento.getCreatedBy(),
+                abbonamento.getUpdatedAt(), abbonamento.getUpdatedBy());
     }
 }

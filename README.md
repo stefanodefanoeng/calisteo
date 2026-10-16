@@ -19,43 +19,36 @@ Usare un **nuovo database**, non il database precedente con password in chiaro.
 Il percorso di sviluppo autenticato predefinito e' `data/calisteo-auth.db`;
 il precedente `data/calisteo.db` non viene migrato, cancellato o popolato.
 
-Le impostazioni auth vanno fornite al processo backend tramite ambiente:
+Per il primo avvio locale, modifica `src/main/resources/application.properties`
+prima di avviare il backend. Imposta queste proprieta':
 
-| Variabile | Uso |
+| Proprieta' | Valore per lo sviluppo locale |
 | --- | --- |
-| `CALISTEO_JWT_SECRET` | Chiave JWT casuale e sufficientemente lunga, mantenuta segreta |
-| `CALISTEO_DB_PATH` | Percorso del nuovo database SQLite |
-| `CALISTEO_BOOTSTRAP_ENABLED` | Abilitare esplicitamente la creazione del primo amministratore |
-| `CALISTEO_ADMIN_EMAIL` | Email del primo amministratore |
-| `CALISTEO_ADMIN_PASSWORD` | Password iniziale, non versionata |
-| `CALISTEO_COOKIE_SECURE` | `true` in produzione; `false` soltanto per sviluppo HTTP locale |
-| `CALISTEO_CORS_ORIGINS` | Origini esatte consentite, ad esempio `http://127.0.0.1:4200` in sviluppo |
-| `CALISTEO_AUTH_RATE_LIMIT` | Tentativi per IP in 10 minuti, separatamente per login e registrazione; predefinito 20 |
-| `CALISTEO_REFRESH_RATE_LIMIT` | Refresh per IP in 10 minuti; predefinito 300 |
+| `spring.datasource.url` | `jdbc:sqlite:./data/calisteo-auth.db` (database nuovo) |
+| `calisteo.auth.jwt-secret` | Una chiave casuale di almeno 32 byte; generala con un password manager e non riutilizzarla |
+| `calisteo.auth.cookie-secure` | `false` (solo per HTTP locale) |
+| `calisteo.auth.bootstrap-enabled` | `true` al primo avvio per creare l'amministratore |
+| `calisteo.auth.admin-email` | L'email scelta per l'amministratore |
+| `calisteo.auth.admin-password` | Una password iniziale di almeno 8 caratteri |
+| `calisteo.cors.allowed-origins` | `http://127.0.0.1:4200` |
 
-Non inserire chiavi o credenziali reali nei sorgenti o nel repository.
-In PowerShell, per generare una chiave casuale:
+Lascia i limiti di autenticazione ai valori predefiniti. Inserisci i valori senza
+virgolette. Non salvare o versionare chiavi e password reali nel repository:
+`application.properties` e' un file versionato, quindi non committare le modifiche
+locali contenenti credenziali.
+
+Avvia il backend dalla cartella principale:
 
 ```powershell
-$bytes = New-Object byte[] 48
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$rng.Dispose()
-$env:CALISTEO_JWT_SECRET = [Convert]::ToBase64String($bytes)
-$env:CALISTEO_DB_PATH = './data/calisteo-auth.db'
-$env:CALISTEO_COOKIE_SECURE = 'false'
-$env:CALISTEO_CORS_ORIGINS = 'http://127.0.0.1:4200'
-$env:CALISTEO_BOOTSTRAP_ENABLED = 'true'
-$env:CALISTEO_ADMIN_EMAIL = Read-Host 'Email amministratore'
-$password = Read-Host 'Password iniziale amministratore' -AsSecureString
-$env:CALISTEO_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
 .\mvnw.cmd spring-boot:run
 ```
 
-La creazione iniziale e' idempotente e non deve sovrascrivere un account esistente.
-Disabilitare il bootstrap dopo l'inizializzazione e rimuovere le variabili della
-password dal processo di avvio. Non esiste una registrazione pubblica amministratore.
-La password deve avere almeno 8 caratteri e non superare 72 byte UTF-8.
+La creazione iniziale e' idempotente e non sovrascrive un account esistente.
+Dopo che il primo avvio ha creato l'amministratore, ferma il backend e imposta
+`calisteo.auth.bootstrap-enabled=false`; svuota anche `calisteo.auth.admin-email`
+e `calisteo.auth.admin-password`. Non esiste una registrazione pubblica
+amministratore. La password deve avere almeno 8 caratteri e non superare 72 byte
+UTF-8.
 
 In un altro terminale:
 

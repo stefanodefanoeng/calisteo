@@ -267,7 +267,8 @@ public class AuthService {
 
     private UtenteResponseDto response(Utente user) {
         return new UtenteResponseDto(user.getId(), user.getNome(), user.getCognome(), user.getEmail(),
-                user.getRuolo(), user.getStato(), user.getDataRegistrazione(), user.getCreated(), user.getUpdated());
+                user.getRuolo(), user.getStato(), user.getDataRegistrazione(), user.getCreatedAt(),
+                user.getCreatedBy(), user.getUpdatedAt(), user.getUpdatedBy());
     }
 
     private record TokenPair(String accessToken, String refreshToken) {

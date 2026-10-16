@@ -23,6 +23,8 @@ export interface ResourceConfig {
   sheet?: boolean;
   prescriptions?: boolean;
   deleteLabel?: string;
+  deletionPreview?: boolean;
+  deleteOnly?: boolean;
 }
 const text = (key: string, label: string, required = true): Field => ({ key, label, type: 'text', required, max: 255 });
 const number = (key: string, label: string, min = 1): Field => ({ key, label, type: 'number', required: true, min });
@@ -31,7 +33,7 @@ const ref = (key: string, label: string, source: string, required = true, role?:
   ({ key, label, type: 'select', source, required, role });
 const states = ['ATTIVO', 'IN_SCADENZA', 'SCADUTO', 'SOSPESO'];
 const user = (role: string, title: string): ResourceConfig => ({
-  title, endpoint: 'utenti', role,
+  title, endpoint: 'utenti', role, deletionPreview: true,
   fields: [text('nome', 'Nome'), text('cognome', 'Cognome'),
     { key: 'email', label: 'Email', type: 'email', required: true },
     { key: 'password', label: 'Password iniziale (8–72 byte)', type: 'password', required: true, createOnly: true },
@@ -43,8 +45,9 @@ const user = (role: string, title: string): ResourceConfig => ({
 export const resources: Record<string, ResourceConfig> = {
   clienti: user('CLIENTE', 'Clienti'),
   istruttori: user('ISTRUTTORE', 'Istruttori'),
+  amministratori: { ...user('AMMINISTRATORE', 'Amministratori'), deleteOnly: true },
   tariffe: {
-    title: 'Tariffe abbonamento', endpoint: 'tariffe-abbonamento',
+    title: 'Tariffe abbonamento', endpoint: 'tariffe-abbonamento', deletionPreview: true,
     fields: [text('nome', 'Nome'), { key: 'descrizione', label: 'Descrizione', type: 'textarea', max: 2000 },
       number('durataMesi', 'Durata in mesi'), { ...number('prezzo', 'Prezzo (€)', 0.01), step: '0.01' },
       { key: 'attiva', label: 'Disponibile per nuovi abbonamenti', type: 'boolean' }],
@@ -52,7 +55,7 @@ export const resources: Record<string, ResourceConfig> = {
       { key: 'prezzo', label: 'Prezzo', format: 'currency' }, { key: 'attiva', label: 'Disponibile', format: 'boolean' }],
   },
   abbonamenti: {
-    title: 'Abbonamenti', endpoint: 'abbonamenti', deleteLabel: 'Segna scaduto',
+    title: 'Abbonamenti', endpoint: 'abbonamenti', deletionPreview: true,
     fields: [ref('utenteId', 'Cliente', 'utenti', true, 'CLIENTE'),
       ref('tariffaAbbonamentoId', 'Tariffa', 'tariffe-abbonamento'),
       date('dataInizio', 'Inizio'), date('dataFine', 'Fine'),
@@ -72,6 +75,13 @@ export const resources: Record<string, ResourceConfig> = {
     columns: [{ key: 'abbonamentoId', label: 'Abbonamento', format: 'reference' },
       { key: 'importo', label: 'Importo', format: 'currency' }, { key: 'dataPagamento', label: 'Data', format: 'date' },
       { key: 'metodoPagamento', label: 'Metodo' }, { key: 'note', label: 'Note' }],
+  },
+  prenotazioni: {
+    title: 'Prenotazioni', endpoint: 'prenotazioni-lezione', deletionPreview: true, deleteOnly: true,
+    fields: [],
+    columns: [{ key: 'utenteId', label: 'Cliente' }, { key: 'nomeCorso', label: 'Corso' },
+      { key: 'dataLezione', label: 'Lezione', format: 'date' },
+      { key: 'oraInizio', label: 'Ora', format: 'time' }, { key: 'stato', label: 'Stato' }],
   },
   corsi: {
     title: 'I miei corsi', endpoint: 'corsi',
@@ -104,7 +114,7 @@ export const resources: Record<string, ResourceConfig> = {
       { key: 'oraInizio', label: 'Ora', format: 'time' }, { key: 'maxPartecipanti', label: 'Capienza' }],
   },
   schede: {
-    title: 'Le mie schede', endpoint: 'schede-allenamento', sheet: true,
+    title: 'Le mie schede', endpoint: 'schede-allenamento', sheet: true, deletionPreview: true,
     fields: [text('titolo', 'Titolo'), { key: 'descrizione', label: 'Descrizione', type: 'textarea', max: 2000 },
       date('dataCreazione', 'Data creazione'), ref('utenteId', 'Cliente (vuoto per bozza)', 'utenti/selettore-clienti', false),
       { key: 'attiva', label: 'Scheda attiva (richiede un cliente)', type: 'boolean' }],
@@ -112,11 +122,24 @@ export const resources: Record<string, ResourceConfig> = {
       { key: 'dataCreazione', label: 'Creata', format: 'date' }, { key: 'attiva', label: 'Attiva', format: 'boolean' }],
   },
   esercizi: {
-    title: 'Catalogo esercizi', endpoint: 'esercizi',
+    title: 'Catalogo esercizi', endpoint: 'esercizi', deletionPreview: true,
     fields: [text('nome', 'Nome'), text('gruppoMuscolare', 'Gruppo muscolare'),
       { key: 'descrizione', label: 'Descrizione', type: 'textarea', max: 2000 }],
     columns: [{ key: 'nome', label: 'Nome' }, { key: 'gruppoMuscolare', label: 'Gruppo' },
       { key: 'descrizione', label: 'Descrizione' }],
+  },
+  'esercizi-admin': {
+    title: 'Catalogo esercizi', endpoint: 'esercizi', deletionPreview: true, deleteOnly: true,
+    fields: [],
+    columns: [{ key: 'nome', label: 'Nome' }, { key: 'gruppoMuscolare', label: 'Gruppo' },
+      { key: 'descrizione', label: 'Descrizione' }],
+  },
+  'schede-admin': {
+    title: 'Schede allenamento', endpoint: 'schede-allenamento', deletionPreview: true, deleteOnly: true,
+    fields: [],
+    columns: [{ key: 'titolo', label: 'Titolo' }, { key: 'utenteId', label: 'Cliente' },
+      { key: 'istruttoreId', label: 'Istruttore' }, { key: 'dataCreazione', label: 'Creata', format: 'date' },
+      { key: 'attiva', label: 'Attiva', format: 'boolean' }],
   },
   prescrizioni: {
     title: 'Esercizi della scheda', endpoint: 'allenamento-esercizi', prescriptions: true,

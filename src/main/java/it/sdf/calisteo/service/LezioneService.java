@@ -47,7 +47,7 @@ public class LezioneService {
         validateRequest(request);
         Corso corso = requireCorso(request.getCorsoId());
         Long actorId = AuthenticatedActor.requireId();
-        if (!corso.getIstruttore().getId().equals(actorId)) {
+        if (corso.getIstruttore() == null || !corso.getIstruttore().getId().equals(actorId)) {
             throw new AccessDeniedException("Il corso non appartiene all'istruttore autenticato");
         }
         Lezione entity = toEntity(request);
@@ -119,7 +119,7 @@ public class LezioneService {
         // La prima operazione SQL e' la scrittura condizionale, anche per SQLite.
         Utente istruttore = utenteRepository.getReferenceById(istruttoreId);
         int modified = lezioneRepository.rinuncia(id, istruttore, adesso.toLocalDate(),
-                adesso.toLocalTime(), adesso);
+                adesso.toLocalTime(), adesso, AuthenticatedActor.requireId());
         if (modified == 0) {
             requireLezione(id);
             istruttoreService.requireIstruttore(istruttoreId);
@@ -135,7 +135,7 @@ public class LezioneService {
         LocalDateTime adesso = LocalDateTime.now();
         Utente istruttore = utenteRepository.getReferenceById(istruttoreId);
         int modified = lezioneRepository.prendiInCarico(id, istruttore, adesso.toLocalDate(),
-                adesso.toLocalTime(), adesso);
+                adesso.toLocalTime(), adesso, AuthenticatedActor.requireId());
         if (modified == 0) {
             requireLezione(id);
             istruttoreService.requireIstruttore(istruttoreId);
@@ -201,7 +201,7 @@ public class LezioneService {
                 lezione.getOraInizio(),
                 lezione.getOraFine(), lezione.getMaxPartecipanti(), lezione.getAnnullata(),
                 lezione.getCorso() == null ? null : lezione.getCorso().getId(),
-                lezione.getCreated(), lezione.getUpdated());
+                lezione.getCreatedAt(), lezione.getCreatedBy(), lezione.getUpdatedAt(), lezione.getUpdatedBy());
         response.setIstruttoreId(lezione.getIstruttore() == null ? null : lezione.getIstruttore().getId());
         response.setNomeCorso(lezione.getCorso() == null ? null : lezione.getCorso().getNome());
         long occupied = prenotazioneRepository.findByLezioneId(lezione.getId()).stream()

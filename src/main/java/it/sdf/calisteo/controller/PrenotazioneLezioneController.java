@@ -2,6 +2,7 @@ package it.sdf.calisteo.controller;
 
 import it.sdf.calisteo.dto.PrenotazioneLezioneCreateRequestDto;
 import it.sdf.calisteo.dto.PrenotazioneLezioneResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.service.PrenotazioneLezioneService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -56,11 +57,25 @@ public class PrenotazioneLezioneController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('CLIENTE')")
+    @PreAuthorize("hasAnyRole('CLIENTE','ISTRUTTORE','AMMINISTRATORE')")
     @Operation(summary = "Elenca le prenotazioni")
     @ApiResponse(responseCode = "200", description = "Elenco prenotazioni restituito")
     public ResponseEntity<List<PrenotazioneLezioneResponseDto>> getAll() {
         return ResponseEntity.ok(prenotazioneService.getAll());
+    }
+
+    @GetMapping("/{id}/eliminazione-preview")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
+    public ResponseEntity<DeletionPreviewDto> previewDelete(@PathVariable Long id) {
+        return ResponseEntity.ok(prenotazioneService.previewDelete(id));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
+    @Operation(summary = "Elimina fisicamente una prenotazione")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        prenotazioneService.deleteByStaff(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/cancella")

@@ -2,8 +2,11 @@ package it.sdf.calisteo.service;
 
 import it.sdf.calisteo.dto.TariffaAbbonamentoRequestDto;
 import it.sdf.calisteo.dto.TariffaAbbonamentoResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.entity.TariffaAbbonamento;
 import it.sdf.calisteo.repository.TariffaAbbonamentoRepository;
+import it.sdf.calisteo.repository.AbbonamentoRepository;
+import it.sdf.calisteo.repository.PagamentoRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.util.List;
@@ -14,9 +17,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class TariffaAbbonamentoService {
 
     private final TariffaAbbonamentoRepository tariffaRepository;
+    private final AbbonamentoRepository abbonamentoRepository;
+    private final PagamentoRepository pagamentoRepository;
 
-    public TariffaAbbonamentoService(TariffaAbbonamentoRepository tariffaRepository) {
+    public TariffaAbbonamentoService(TariffaAbbonamentoRepository tariffaRepository,
+            AbbonamentoRepository abbonamentoRepository, PagamentoRepository pagamentoRepository) {
         this.tariffaRepository = tariffaRepository;
+        this.abbonamentoRepository = abbonamentoRepository;
+        this.pagamentoRepository = pagamentoRepository;
     }
 
     @Transactional
@@ -43,8 +51,21 @@ public class TariffaAbbonamentoService {
     @Transactional
     public void delete(Long id) {
         TariffaAbbonamento tariffa = requireTariffa(id);
-        tariffa.setAttiva(false);
-        tariffaRepository.save(tariffa);
+        pagamentoRepository.deleteByTariffaId(id);
+        pagamentoRepository.deleteByAbbonamentoTariffaId(id);
+        abbonamentoRepository.deleteByTariffaId(id);
+        tariffaRepository.delete(tariffa);
+    }
+
+    @Transactional(readOnly = true)
+    public DeletionPreviewDto previewDelete(Long id) {
+        TariffaAbbonamento tariffa = requireTariffa(id);
+        long subscriptions = abbonamentoRepository.findByTariffaAbbonamentoId(id).size();
+        long payments = pagamentoRepository.countImpactedByTariffa(id);
+        return new DeletionPreviewDto("Eliminare definitivamente la tariffa \"" + tariffa.getNome() + "\"?",
+                List.of("Abbonamenti eliminati: " + subscriptions,
+                        "Pagamenti eliminati: " + payments),
+                true, null);
     }
 
     @Transactional(readOnly = true)
@@ -89,6 +110,6 @@ public class TariffaAbbonamentoService {
     private TariffaAbbonamentoResponseDto toResponseDto(TariffaAbbonamento tariffa) {
         return new TariffaAbbonamentoResponseDto(tariffa.getId(), tariffa.getNome(), tariffa.getPrezzo(),
                 tariffa.getDurataMesi(), tariffa.getAttiva(), tariffa.getDescrizione(),
-                tariffa.getCreated(), tariffa.getUpdated());
+                tariffa.getCreatedAt(), tariffa.getCreatedBy(), tariffa.getUpdatedAt(), tariffa.getUpdatedBy());
     }
 }

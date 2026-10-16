@@ -2,7 +2,9 @@ package it.sdf.calisteo.service;
 
 import it.sdf.calisteo.dto.EsercizioRequestDto;
 import it.sdf.calisteo.dto.EsercizioResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.entity.Esercizio;
+import it.sdf.calisteo.repository.AllenamentoEsercizioRepository;
 import it.sdf.calisteo.repository.EsercizioRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
@@ -13,9 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class EsercizioService {
 
     private final EsercizioRepository esercizioRepository;
+    private final AllenamentoEsercizioRepository allenamentoRepository;
 
-    public EsercizioService(EsercizioRepository esercizioRepository) {
+    public EsercizioService(EsercizioRepository esercizioRepository,
+            AllenamentoEsercizioRepository allenamentoRepository) {
         this.esercizioRepository = esercizioRepository;
+        this.allenamentoRepository = allenamentoRepository;
     }
 
     @Transactional
@@ -35,7 +40,18 @@ public class EsercizioService {
 
     @Transactional
     public void delete(Long id) {
-        esercizioRepository.delete(requireEsercizio(id));
+        Esercizio exercise = requireEsercizio(id);
+        allenamentoRepository.deleteByEsercizioId(id);
+        esercizioRepository.delete(exercise);
+    }
+
+    @Transactional(readOnly = true)
+    public DeletionPreviewDto previewDelete(Long id) {
+        Esercizio exercise = requireEsercizio(id);
+        return new DeletionPreviewDto("Eliminare definitivamente l'esercizio \"" + exercise.getNome() + "\"?",
+                List.of("Schede interessate: " + allenamentoRepository.countDistinctSchedeByEsercizioId(id),
+                        "Righe allenamento/esercizi eliminate: " + allenamentoRepository.countByEsercizioId(id)),
+                true, null);
     }
 
     @Transactional(readOnly = true)
@@ -59,6 +75,7 @@ public class EsercizioService {
 
     private EsercizioResponseDto toResponseDto(Esercizio esercizio) {
         return new EsercizioResponseDto(esercizio.getId(), esercizio.getNome(), esercizio.getDescrizione(),
-                esercizio.getGruppoMuscolare(), esercizio.getCreated(), esercizio.getUpdated());
+                esercizio.getGruppoMuscolare(), esercizio.getCreatedAt(), esercizio.getCreatedBy(),
+                esercizio.getUpdatedAt(), esercizio.getUpdatedBy());
     }
 }

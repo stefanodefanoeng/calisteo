@@ -21,4 +21,8 @@ public interface AuthRefreshSessionRepository extends JpaRepository<AuthRefreshS
     @Modifying
     @Query("update AuthRefreshSession s set s.revoked = true where s.utenteId = :utenteId and s.revoked = false")
     int revokeAllByUtenteId(@Param("utenteId") Long utenteId);
+
+    @Modifying
+    @Query("delete from AuthRefreshSession s where s.utenteId = :utenteId")
+    int deleteAllByUtenteId(@Param("utenteId") Long utenteId);
 }

@@ -194,6 +194,7 @@ public class PagamentoService {
                 pagamento.getDataPagamento(), pagamento.getMetodoPagamento(), pagamento.getNote(),
                 pagamento.getAbbonamento() == null ? null : pagamento.getAbbonamento().getId(),
                 pagamento.getTariffaAbbonamento() == null ? null : pagamento.getTariffaAbbonamento().getId(),
-                pagamento.getCreated(), pagamento.getUpdated());
+                pagamento.getCreatedAt(), pagamento.getCreatedBy(),
+                pagamento.getUpdatedAt(), pagamento.getUpdatedBy());
     }
 }

@@ -18,6 +18,12 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
 
     List<Lezione> findByCorsoId(Long corsoId);
 
+    List<Lezione> findByCorsoIdIn(List<Long> corsoIds);
+
+    List<Lezione> findByIstruttoreIsNullOrderByDataLezioneAscOraInizioAsc();
+
+    List<Lezione> findByIstruttoreId(Long istruttoreId);
+
     @Query("""
             select l from Lezione l
             where l.istruttore.id = :istruttoreId
@@ -53,7 +59,8 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update Lezione l
-            set l.istruttore = :istruttore, l.updated = :adesso, l.versione = l.versione + 1
+            set l.istruttore = :istruttore, l.updatedAt = :adesso,
+                l.updatedBy = :attoreId, l.versione = l.versione + 1
             where l.id = :id and l.istruttore is null and l.annullata = false
               and (l.dataLezione > :oggi or (l.dataLezione = :oggi and l.oraInizio > :ora))
               and exists (select u.id from Utente u where u = :istruttore
@@ -61,12 +68,13 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
             """)
     int prendiInCarico(@Param("id") Long id, @Param("istruttore") Utente istruttore,
             @Param("oggi") LocalDate oggi, @Param("ora") LocalTime ora,
-            @Param("adesso") LocalDateTime adesso);
+            @Param("adesso") LocalDateTime adesso, @Param("attoreId") Long attoreId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update Lezione l
-            set l.istruttore = null, l.updated = :adesso, l.versione = l.versione + 1
+            set l.istruttore = null, l.updatedAt = :adesso,
+                l.updatedBy = :attoreId, l.versione = l.versione + 1
             where l.id = :id and l.istruttore = :istruttore and l.annullata = false
               and (l.dataLezione > :oggi or (l.dataLezione = :oggi and l.oraInizio > :ora))
               and exists (select u.id from Utente u where u = :istruttore
@@ -74,5 +82,5 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
             """)
     int rinuncia(@Param("id") Long id, @Param("istruttore") Utente istruttore,
             @Param("oggi") LocalDate oggi, @Param("ora") LocalTime ora,
-            @Param("adesso") LocalDateTime adesso);
+            @Param("adesso") LocalDateTime adesso, @Param("attoreId") Long attoreId);
 }

@@ -124,6 +124,6 @@ public class AllenamentoEsercizioService {
                 voce.getRipetizioni(), voce.getRecuperoSecondi(), voce.getNote(),
                 voce.getSchedaAllenamento() == null ? null : voce.getSchedaAllenamento().getId(),
                 voce.getEsercizio() == null ? null : voce.getEsercizio().getId(),
-                voce.getCreated(), voce.getUpdated());
+                voce.getCreatedAt(), voce.getCreatedBy(), voce.getUpdatedAt(), voce.getUpdatedBy());
     }
 }

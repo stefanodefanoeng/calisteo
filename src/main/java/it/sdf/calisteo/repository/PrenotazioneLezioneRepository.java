@@ -16,7 +16,13 @@ public interface PrenotazioneLezioneRepository extends JpaRepository<Prenotazion
 
     List<PrenotazioneLezione> findByLezioneId(Long lezioneId);
 
+    List<PrenotazioneLezione> findByLezioneIstruttoreId(Long istruttoreId);
+
     java.util.Optional<PrenotazioneLezione> findByUtenteIdAndLezioneId(Long utenteId, Long lezioneId);
+
+    @Modifying
+    @Query("delete from PrenotazioneLezione p where p.utente.id = :utenteId")
+    int deleteByUtenteId(@Param("utenteId") Long utenteId);
 
     @Modifying
     @Query(value = "update lezioni set id = id where id = :lezioneId", nativeQuery = true)

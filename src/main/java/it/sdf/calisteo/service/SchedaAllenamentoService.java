@@ -2,10 +2,12 @@ package it.sdf.calisteo.service;
 
 import it.sdf.calisteo.dto.SchedaAllenamentoRequestDto;
 import it.sdf.calisteo.dto.SchedaAllenamentoResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.entity.SchedaAllenamento;
 import it.sdf.calisteo.entity.Utente;
 import it.sdf.calisteo.entity.enums.Ruolo;
 import it.sdf.calisteo.repository.SchedaAllenamentoRepository;
+import it.sdf.calisteo.repository.AllenamentoEsercizioRepository;
 import it.sdf.calisteo.repository.UtenteRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
@@ -20,12 +22,15 @@ public class SchedaAllenamentoService {
     private final SchedaAllenamentoRepository schedaRepository;
     private final UtenteRepository utenteRepository;
     private final IstruttoreService istruttoreService;
+    private final AllenamentoEsercizioRepository allenamentoRepository;
 
     public SchedaAllenamentoService(SchedaAllenamentoRepository schedaRepository,
-            UtenteRepository utenteRepository, IstruttoreService istruttoreService) {
+            UtenteRepository utenteRepository, IstruttoreService istruttoreService,
+            AllenamentoEsercizioRepository allenamentoRepository) {
         this.schedaRepository = schedaRepository;
         this.utenteRepository = utenteRepository;
         this.istruttoreService = istruttoreService;
+        this.allenamentoRepository = allenamentoRepository;
     }
 
     @Transactional
@@ -60,7 +65,20 @@ public class SchedaAllenamentoService {
 
     @Transactional
     public void delete(Long id) {
-        schedaRepository.delete(requireOwnedScheda(id));
+        SchedaAllenamento sheet = requireDeletableScheda(id);
+        allenamentoRepository.deleteBySchedaIds(List.of(id));
+        schedaRepository.delete(sheet);
+    }
+
+    @Transactional(readOnly = true)
+    public DeletionPreviewDto previewDelete(Long id) {
+        SchedaAllenamento sheet = requireDeletableScheda(id);
+        String client = sheet.getUtente() == null ? "Nessun cliente (bozza)"
+                : sheet.getUtente().getNome() + " " + sheet.getUtente().getCognome();
+        return new DeletionPreviewDto("Eliminare definitivamente la scheda \"" + sheet.getTitolo() + "\"?",
+                List.of("Cliente associato: " + client,
+                        "Righe allenamento/esercizi eliminate: " + allenamentoRepository.findBySchedaAllenamentoIdIn(List.of(id)).size()),
+                true, null);
     }
 
     @Transactional(readOnly = true)
@@ -71,8 +89,9 @@ public class SchedaAllenamentoService {
     @Transactional(readOnly = true)
     public List<SchedaAllenamentoResponseDto> getAll() {
         List<SchedaAllenamento> schede = isInstructor()
-                ? schedaRepository.findByIstruttoreIdOrderByCreatedDesc(AuthenticatedActor.requireId())
-                : schedaRepository.findByUtenteIdAndAttivaTrueOrderByCreatedDesc(AuthenticatedActor.requireId());
+                ? schedaRepository.findByIstruttoreIdOrderByCreatedAtDesc(AuthenticatedActor.requireId())
+                : isAdministrator() ? schedaRepository.findAll()
+                        : schedaRepository.findByUtenteIdAndAttivaTrueOrderByCreatedAtDesc(AuthenticatedActor.requireId());
         return schede.stream().map(this::toResponseDto).toList();
     }
 
@@ -103,9 +122,21 @@ public class SchedaAllenamentoService {
         return scheda;
     }
 
+    private SchedaAllenamento requireDeletableScheda(Long id) {
+        SchedaAllenamento scheda = requireScheda(id);
+        if (!isAdministrator() && (scheda.getIstruttore() == null
+                || !scheda.getIstruttore().getId().equals(AuthenticatedActor.requireId()))) {
+            throw new AccessDeniedException("La scheda non appartiene all'istruttore autenticato");
+        }
+        return scheda;
+    }
+
     private SchedaAllenamento requireVisibleScheda(Long id) {
         SchedaAllenamento scheda = requireScheda(id);
         Long actorId = AuthenticatedActor.requireId();
+        if (isAdministrator()) {
+            return scheda;
+        }
         if (isInstructor()) {
             if (scheda.getIstruttore() == null || !scheda.getIstruttore().getId().equals(actorId)) {
                 throw new EntityNotFoundException("Scheda allenamento non trovata: " + id);
@@ -128,6 +159,11 @@ public class SchedaAllenamentoService {
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ISTRUTTORE"));
     }
 
+    private boolean isAdministrator() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_AMMINISTRATORE"));
+    }
+
     private Utente requireCliente(Long id) {
         Utente utente = utenteRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Utente non trovato: " + id));
@@ -141,7 +177,7 @@ public class SchedaAllenamentoService {
         if (!Boolean.TRUE.equals(attiva)) {
             return;
         }
-        boolean anotherActive = schedaRepository.findByUtenteIdAndAttivaTrueOrderByCreatedDesc(utenteId).stream()
+        boolean anotherActive = schedaRepository.findByUtenteIdAndAttivaTrueOrderByCreatedAtDesc(utenteId).stream()
                 .anyMatch(scheda -> !scheda.getId().equals(excludedId));
         if (anotherActive) {
             throw new IllegalStateException("Il cliente possiede già una scheda attiva");
@@ -158,8 +194,8 @@ public class SchedaAllenamentoService {
                 scheda.getDescrizione(),
                 scheda.getDataCreazione(), scheda.getAttiva(),
                 scheda.getUtente() == null ? null : scheda.getUtente().getId(),
-                scheda.getCreated(), scheda.getUpdated());
-        response.setIstruttoreId(scheda.getIstruttore().getId());
+                scheda.getCreatedAt(), scheda.getCreatedBy(), scheda.getUpdatedAt(), scheda.getUpdatedBy());
+        response.setIstruttoreId(scheda.getIstruttore() == null ? null : scheda.getIstruttore().getId());
         return response;
     }
 }

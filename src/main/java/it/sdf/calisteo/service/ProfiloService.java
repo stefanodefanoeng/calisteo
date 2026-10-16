@@ -50,7 +50,7 @@ public class ProfiloService {
 
     @Transactional(readOnly = true)
     public List<SchedaAllenamentoResponseDto> getSchede() {
-        return schede.findByUtenteIdAndAttivaTrueOrderByCreatedDesc(AuthenticatedActor.requireId()).stream()
+        return schede.findByUtenteIdAndAttivaTrueOrderByCreatedAtDesc(AuthenticatedActor.requireId()).stream()
                 .map(this::toResponseDto).toList();
     }
 
@@ -78,13 +78,15 @@ public class ProfiloService {
     private AbbonamentoResponseDto toResponseDto(Abbonamento item) {
         return new AbbonamentoResponseDto(item.getId(), item.getDataInizio(), item.getDataFine(), item.getStato(),
                 item.getImportoTotalePagato(), item.getImportoResiduo(), item.getUtente().getId(),
-                item.getTariffaAbbonamento().getId(), item.getCreated(), item.getUpdated());
+                item.getTariffaAbbonamento().getId(), item.getCreatedAt(), item.getCreatedBy(),
+                item.getUpdatedAt(), item.getUpdatedBy());
     }
 
     private PrenotazioneLezioneResponseDto toResponseDto(PrenotazioneLezione item) {
         PrenotazioneLezioneResponseDto dto = new PrenotazioneLezioneResponseDto(
                 item.getId(), item.getDataPrenotazione(), item.getStato(),
-                item.getUtente().getId(), item.getLezione().getId(), item.getCreated(), item.getUpdated());
+                item.getUtente().getId(), item.getLezione().getId(), item.getCreatedAt(), item.getCreatedBy(),
+                item.getUpdatedAt(), item.getUpdatedBy());
         dto.setDataLezione(item.getLezione().getDataLezione());
         dto.setOraInizio(item.getLezione().getOraInizio());
         dto.setOraFine(item.getLezione().getOraFine());
@@ -96,7 +98,7 @@ public class ProfiloService {
     private SchedaAllenamentoResponseDto toResponseDto(SchedaAllenamento item) {
         SchedaAllenamentoResponseDto dto = new SchedaAllenamentoResponseDto(item.getId(), item.getTitolo(),
                 item.getDescrizione(), item.getDataCreazione(), item.getAttiva(), item.getUtente().getId(),
-                item.getCreated(), item.getUpdated());
+                item.getCreatedAt(), item.getCreatedBy(), item.getUpdatedAt(), item.getUpdatedBy());
         dto.setIstruttoreId(item.getIstruttore().getId());
         return dto;
     }
@@ -105,11 +107,12 @@ public class ProfiloService {
         return new AllenamentoEsercizioResponseDto(item.getId(), item.getOrdine(), item.getSerie(),
                 item.getRipetizioni(), item.getRecuperoSecondi(), item.getNote(),
                 item.getSchedaAllenamento().getId(), item.getEsercizio().getId(),
-                item.getCreated(), item.getUpdated());
+                item.getCreatedAt(), item.getCreatedBy(), item.getUpdatedAt(), item.getUpdatedBy());
     }
 
     private EsercizioResponseDto toResponseDto(Esercizio item) {
         return new EsercizioResponseDto(item.getId(), item.getNome(), item.getDescrizione(),
-                item.getGruppoMuscolare(), item.getCreated(), item.getUpdated());
+                item.getGruppoMuscolare(), item.getCreatedAt(), item.getCreatedBy(),
+                item.getUpdatedAt(), item.getUpdatedBy());
     }
 }

@@ -2,6 +2,7 @@ package it.sdf.calisteo.controller;
 
 import it.sdf.calisteo.dto.EsercizioRequestDto;
 import it.sdf.calisteo.dto.EsercizioResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.service.EsercizioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -35,7 +36,7 @@ public class EsercizioController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ISTRUTTORE')")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
     @Operation(summary = "Crea un esercizio")
     @ApiResponses({ @ApiResponse(responseCode = "201", description = "Esercizio creato"),
             @ApiResponse(responseCode = "400", description = "Dati esercizio non validi"),
@@ -45,7 +46,7 @@ public class EsercizioController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ISTRUTTORE')")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
     @Operation(summary = "Recupera un esercizio")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Esercizio trovato"),
             @ApiResponse(responseCode = "404", description = "Esercizio non trovato") })
@@ -54,7 +55,7 @@ public class EsercizioController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ISTRUTTORE')")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
     @Operation(summary = "Elenca gli esercizi")
     @ApiResponse(responseCode = "200", description = "Elenco esercizi restituito")
     public ResponseEntity<List<EsercizioResponseDto>> getAll() {
@@ -62,7 +63,7 @@ public class EsercizioController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ISTRUTTORE')")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
     @Operation(summary = "Aggiorna un esercizio")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Esercizio aggiornato"),
             @ApiResponse(responseCode = "400", description = "Dati esercizio non validi"),
@@ -74,7 +75,7 @@ public class EsercizioController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ISTRUTTORE')")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
     @Operation(summary = "Elimina un esercizio")
     @ApiResponses({ @ApiResponse(responseCode = "204", description = "Esercizio eliminato"),
             @ApiResponse(responseCode = "404", description = "Esercizio non trovato"),
@@ -82,5 +83,11 @@ public class EsercizioController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         esercizioService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/eliminazione-preview")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
+    public ResponseEntity<DeletionPreviewDto> previewDelete(@PathVariable Long id) {
+        return ResponseEntity.ok(esercizioService.previewDelete(id));
     }
 }

@@ -2,6 +2,7 @@ package it.sdf.calisteo.controller;
 
 import it.sdf.calisteo.dto.SchedaAllenamentoRequestDto;
 import it.sdf.calisteo.dto.SchedaAllenamentoResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.service.SchedaAllenamentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -48,7 +49,7 @@ public class SchedaAllenamentoController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ISTRUTTORE','CLIENTE')")
+    @PreAuthorize("hasAnyRole('AMMINISTRATORE','ISTRUTTORE','CLIENTE')")
     @Operation(summary = "Recupera una scheda")
     @ApiResponses({ @ApiResponse(responseCode = "200", description = "Scheda trovata"),
             @ApiResponse(responseCode = "404", description = "Scheda non trovata") })
@@ -57,7 +58,7 @@ public class SchedaAllenamentoController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ISTRUTTORE','CLIENTE')")
+    @PreAuthorize("hasAnyRole('AMMINISTRATORE','ISTRUTTORE','CLIENTE')")
     @Operation(summary = "Elenca le schede")
     @ApiResponse(responseCode = "200", description = "Elenco schede restituito")
     public ResponseEntity<List<SchedaAllenamentoResponseDto>> getAll() {
@@ -79,12 +80,18 @@ public class SchedaAllenamentoController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ISTRUTTORE')")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
     @Operation(summary = "Elimina una scheda")
     @ApiResponses({ @ApiResponse(responseCode = "204", description = "Scheda eliminata"),
             @ApiResponse(responseCode = "404", description = "Scheda non trovata") })
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         schedaService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/eliminazione-preview")
+    @PreAuthorize("hasAnyRole('ISTRUTTORE','AMMINISTRATORE')")
+    public ResponseEntity<DeletionPreviewDto> previewDelete(@PathVariable Long id) {
+        return ResponseEntity.ok(schedaService.previewDelete(id));
     }
 }

@@ -56,8 +56,8 @@ public class Corso extends BaseEntity {
     @Column(nullable = false)
     private Boolean attivo;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "istruttore_id", nullable = false)
+    @ManyToOne
+    @JoinColumn(name = "istruttore_id")
     private Utente istruttore;
 
     @OneToMany(mappedBy = "corso")

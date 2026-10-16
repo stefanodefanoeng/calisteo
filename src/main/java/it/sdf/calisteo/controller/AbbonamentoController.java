@@ -2,6 +2,7 @@ package it.sdf.calisteo.controller;
 
 import it.sdf.calisteo.dto.AbbonamentoRequestDto;
 import it.sdf.calisteo.dto.AbbonamentoResponseDto;
+import it.sdf.calisteo.dto.DeletionPreviewDto;
 import it.sdf.calisteo.service.AbbonamentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -76,11 +77,17 @@ public class AbbonamentoController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('AMMINISTRATORE')")
-    @Operation(summary = "Archivia un abbonamento", description = "Porta l'abbonamento allo stato SCADUTO e ne conserva lo storico.")
-    @ApiResponses({ @ApiResponse(responseCode = "204", description = "Abbonamento archiviato"),
+    @Operation(summary = "Elimina un abbonamento e i relativi pagamenti")
+    @ApiResponses({ @ApiResponse(responseCode = "204", description = "Abbonamento eliminato"),
             @ApiResponse(responseCode = "404", description = "Abbonamento non trovato") })
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         abbonamentoService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/eliminazione-preview")
+    @PreAuthorize("hasRole('AMMINISTRATORE')")
+    public ResponseEntity<DeletionPreviewDto> previewDelete(@PathVariable Long id) {
+        return ResponseEntity.ok(abbonamentoService.previewDelete(id));
     }
 }

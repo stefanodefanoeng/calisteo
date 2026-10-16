@@ -81,7 +81,7 @@ public class CorsoService {
 
     @Transactional(readOnly = true)
     public List<CorsoPubblicoResponseDto> getPublicActiveCourses() {
-        return corsoRepository.findByAttivoTrue().stream().map(corso -> new CorsoPubblicoResponseDto(
+        return corsoRepository.findByAttivoTrueAndIstruttoreIsNotNull().stream().map(corso -> new CorsoPubblicoResponseDto(
                 corso.getId(), corso.getNome(), corso.getDescrizione(), corso.getDataInizio(),
                 corso.getDataFine(), corso.getOraInizio(), corso.getOraFine(), corso.getGiorniSettimana(),
                 corso.getMaxPartecipanti())).toList();
@@ -90,7 +90,7 @@ public class CorsoService {
     private Corso requireOwnedCorso(Long id) {
         Corso corso = corsoRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Corso non trovato: " + id));
-        if (!corso.getIstruttore().getId().equals(AuthenticatedActor.requireId())) {
+        if (corso.getIstruttore() == null || !corso.getIstruttore().getId().equals(AuthenticatedActor.requireId())) {
             throw new org.springframework.security.access.AccessDeniedException("Il corso non appartiene all'istruttore");
         }
         return corso;
@@ -164,8 +164,8 @@ public class CorsoService {
         CorsoResponseDto response = new CorsoResponseDto(corso.getId(), corso.getNome(), corso.getDescrizione(),
                 corso.getMaxPartecipanti(), corso.getDataInizio(), corso.getDataFine(), corso.getOraInizio(),
                 corso.getOraFine(), corso.getGiorniSettimana(), corso.getAttivo(),
-                corso.getCreated(), corso.getUpdated());
-        response.setIstruttoreId(corso.getIstruttore().getId());
+                corso.getCreatedAt(), corso.getCreatedBy(), corso.getUpdatedAt(), corso.getUpdatedBy());
+        response.setIstruttoreId(corso.getIstruttore() == null ? null : corso.getIstruttore().getId());
         return response;
     }
 }

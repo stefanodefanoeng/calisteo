@@ -14,22 +14,27 @@ public class TariffaAbbonamentoResponseDto {
     private Integer durataMesi;
     private Boolean attiva;
     private String descrizione;
-    private LocalDateTime created;
-    private LocalDateTime updated;
+    private LocalDateTime createdAt;
+    private Long createdBy;
+    private LocalDateTime updatedAt;
+    private Long updatedBy;
 
     public TariffaAbbonamentoResponseDto() {
     }
 
     public TariffaAbbonamentoResponseDto(Long id, String nome, BigDecimal prezzo, Integer durataMesi,
-            Boolean attiva, String descrizione, LocalDateTime created, LocalDateTime updated) {
+            Boolean attiva, String descrizione, LocalDateTime createdAt, Long createdBy,
+            LocalDateTime updatedAt, Long updatedBy) {
         this.id = id;
         this.nome = nome;
         this.prezzo = prezzo;
         this.durataMesi = durataMesi;
         this.attiva = attiva;
         this.descrizione = descrizione;
-        this.created = created;
-        this.updated = updated;
+        this.createdAt = createdAt;
+        this.createdBy = createdBy;
+        this.updatedAt = updatedAt;
+        this.updatedBy = updatedBy;
     }
 
     public Long getId() {
@@ -80,19 +85,35 @@ public class TariffaAbbonamentoResponseDto {
         this.descrizione = descrizione;
     }
 
-    public LocalDateTime getCreated() {
-        return created;
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
-    public void setCreated(LocalDateTime created) {
-        this.created = created;
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 
-    public LocalDateTime getUpdated() {
-        return updated;
+    public Long getCreatedBy() {
+        return createdBy;
     }
 
-    public void setUpdated(LocalDateTime updated) {
-        this.updated = updated;
+    public void setCreatedBy(Long createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public Long getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public void setUpdatedBy(Long updatedBy) {
+        this.updatedBy = updatedBy;
     }
 }
