@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 /** Dati richiesti per registrare un pagamento e i relativi riferimenti. */
 @Schema(name = "PagamentoRequest", description = "Dati in ingresso per registrare un versamento associato a un abbonamento.")
@@ -22,6 +23,8 @@ public class PagamentoRequestDto {
     @PastOrPresent
     private LocalDate dataPagamento;
     @NotNull
+    private LocalTime oraPagamento;
+    @NotNull
     private MetodoPagamento metodoPagamento;
     @Size(max = 2000)
     private String note;
@@ -35,11 +38,12 @@ public class PagamentoRequestDto {
     public PagamentoRequestDto() {
     }
 
-    public PagamentoRequestDto(BigDecimal importo, BigDecimal prezzoTariffa, LocalDate dataPagamento,
+    public PagamentoRequestDto(BigDecimal importo, BigDecimal prezzoTariffa, LocalDate dataPagamento, LocalTime oraPagamento,
             MetodoPagamento metodoPagamento, String note, Long abbonamentoId, Long tariffaAbbonamentoId) {
         this.importo = importo;
         this.prezzoTariffa = prezzoTariffa;
         this.dataPagamento = dataPagamento;
+        this.oraPagamento = oraPagamento;
         this.metodoPagamento = metodoPagamento;
         this.note = note;
         this.abbonamentoId = abbonamentoId;
@@ -68,6 +72,14 @@ public class PagamentoRequestDto {
 
     public void setDataPagamento(LocalDate dataPagamento) {
         this.dataPagamento = dataPagamento;
+    }
+
+    public LocalTime getOraPagamento() {
+        return oraPagamento;
+    }
+
+    public void setOraPagamento(LocalTime oraPagamento) {
+        this.oraPagamento = oraPagamento;
     }
 
     public MetodoPagamento getMetodoPagamento() {

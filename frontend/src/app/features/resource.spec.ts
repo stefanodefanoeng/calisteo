@@ -29,6 +29,35 @@ describe('Form gestionali', () => {
       nome: 'Mario', cognome: 'Rossi', email: 'mario@example.com', stato: 'ATTIVO', dataRegistrazione: '2026-01-01', ruolo: 'CLIENTE',
     });
   });
+  it('visualizza le date come date locali e invia l’abbonamento in formato ISO', async () => {
+    const p = await page('abbonamenti');
+    p.edit({ id: 8, utenteId: 2, tariffaAbbonamentoId: 4, dataInizio: '2026-03-08',
+      dataFine: '2026-11-01', stato: 'ATTIVO' });
+    const start = p.form.controls['dataInizio'].value;
+    expect(start).toBeInstanceOf(Date);
+    expect((start as Date).getFullYear()).toBe(2026);
+    expect((start as Date).getMonth()).toBe(2);
+    expect((start as Date).getDate()).toBe(8);
+    p.form.controls['dataInizio'].setValue(new Date(2026, 2, 9));
+    await p.save();
+    expect(api.put).toHaveBeenCalledWith('abbonamenti/8', expect.objectContaining({
+      dataInizio: '2026-03-09', dataFine: '2026-11-01',
+    }));
+  });
+  it('usa data e ora separate per i pagamenti e serializza i valori distintamente', async () => {
+    const p = await page('pagamenti');
+    p.references.set({ abbonamenti: [{ id: 3, utenteId: 2, tariffaAbbonamentoId: 7, dataFine: '2026-12-31' }] });
+    p.edit({ id: 5, abbonamentoId: 3, importo: 20, dataPagamento: '2026-03-08',
+      oraPagamento: '14:30:00', metodoPagamento: 'CARTA', note: '' });
+    expect(p.form.controls['dataPagamento'].value).toBeInstanceOf(Date);
+    expect(p.form.controls['oraPagamento'].value).toBe('14:30');
+    p.form.controls['dataPagamento'].setValue(new Date(2026, 2, 9));
+    p.form.controls['oraPagamento'].setValue('15:45');
+    await p.save();
+    expect(api.put).toHaveBeenCalledWith('pagamenti/5', expect.objectContaining({
+      dataPagamento: '2026-03-09', oraPagamento: '15:45', tariffaAbbonamentoId: 7,
+    }));
+  });
   it('nuova scheda nasce non attiva e non dichiara un autore arbitrario', async () => {
     const p = await page('schede');
     p.edit();

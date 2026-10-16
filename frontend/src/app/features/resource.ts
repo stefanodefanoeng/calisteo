@@ -7,11 +7,14 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatDatepickerIntl, MatDatepickerModule } from '@angular/material/datepicker';
 import { MatSelectModule } from '@angular/material/select';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
+import { formatDateOnly, parseDateOnly } from '../core/date-only';
+import { italianDatepickerLabels } from '../core/italian-datepicker-intl';
 import { Confirm, ConfirmData } from '../shared/confirm';
 import { Field, FieldValue, ResourceConfig, resources, Row } from './resource.config';
 
@@ -29,8 +32,11 @@ function italianPaginator(): MatPaginatorIntl {
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, MatButtonModule, MatCheckboxModule,
-    MatFormFieldModule, MatInputModule, MatSelectModule, MatPaginatorModule, MatProgressBarModule],
-  providers: [{ provide: MatPaginatorIntl, useFactory: italianPaginator }],
+    MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatPaginatorModule, MatProgressBarModule],
+  providers: [
+    { provide: MatPaginatorIntl, useFactory: italianPaginator },
+    { provide: MatDatepickerIntl, useFactory: italianDatepickerLabels },
+  ],
   template: `
     <div class="page-heading"><h1>{{ config.title }}</h1><div class="actions">
       @if (config.prescriptions) { <a mat-button routerLink="/istruttore/schede">Torna alle schede</a> }
@@ -74,11 +80,17 @@ function italianPaginator(): MatPaginatorIntl {
                     </mat-select>
                   } @else if (field.type === 'textarea') {
                     <textarea matInput [formControlName]="field.key" rows="3"></textarea>
+                  } @else if (field.type === 'date') {
+                    <input matInput [matDatepicker]="picker" [formControlName]="field.key" />
                   } @else {
                     <input matInput [formControlName]="field.key" [type]="field.type" [min]="field.min ?? ''"
                       [max]="field.max ?? ''" [step]="field.step ?? (field.type === 'datetime-local' ? '1' : 'any')"
                       [autocomplete]="field.type === 'password' ? 'new-password' : 'off'" />
                   }
+                  @if (field.type === 'date') {
+                    <mat-datepicker-toggle matIconSuffix [for]="picker" aria-label="Apri calendario" />
+                  }
+                  <mat-datepicker #picker />
                   <mat-error>Valore obbligatorio o non valido: {{ field.label }}</mat-error>
                 </mat-form-field>
               }
@@ -210,10 +222,11 @@ export class ResourcePage {
     const controls: Record<string, FormControl<FieldValue>> = {};
     for (const field of this.visibleFields()) {
       const raw = row?.[field.key];
-      let value: FieldValue = typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean' ? raw :
+      let value: FieldValue = field.type === 'date' ? parseDateOnly(raw) ?? this.localDate() :
+        typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean' ? raw :
         Array.isArray(raw) && raw.every((v): v is string => typeof v === 'string') ? raw :
         field.type === 'boolean' ? field.key === 'annullata' ? false : field.key === 'attiva' && this.config.sheet ? false : true :
-        field.type === 'multi' ? [] : field.type === 'date' ? this.localDate() :
+        field.type === 'multi' ? [] :
         field.type === 'select' ? field.values?.[0] ?? null : field.type === 'number' ? field.min ?? 1 : '';
       if (field.type === 'time' && typeof value === 'string') value = value.slice(0, 5);
       if (field.type === 'datetime-local' && typeof value === 'string') value = value.slice(0, 19);
@@ -244,6 +257,12 @@ export class ResourcePage {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
     const body: Record<string, FieldValue> = this.form.getRawValue();
+    for (const field of this.visibleFields()) {
+      if (field.type === 'date') {
+        const value = body[field.key];
+        body[field.key] = value instanceof Date ? formatDateOnly(value) : value;
+      }
+    }
     if (this.config.role) body['ruolo'] = this.config.role;
     if (this.config.prescriptions) body['schedaAllenamentoId'] = this.sheetId;
     if (this.config.endpoint === 'pagamenti') {
@@ -322,8 +341,8 @@ export class ResourcePage {
     return Array.isArray(value) ? value.map(v => String(v)).join(', ') : value == null ? '' : String(value);
   }
   numeric(value: unknown): number | null { return typeof value === 'number' ? value : null; }
-  private localDate(): string {
+  private localDate(): Date {
     const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   }
 }

@@ -1,4 +1,4 @@
-export type FieldValue = string | number | boolean | string[] | null;
+export type FieldValue = string | number | boolean | string[] | Date | null;
 export interface Row { id: number; [key: string]: unknown; }
 export interface Field {
   key: string;
@@ -69,11 +69,13 @@ export const resources: Record<string, ResourceConfig> = {
     title: 'Pagamenti', endpoint: 'pagamenti',
     fields: [ref('abbonamentoId', 'Abbonamento', 'abbonamenti'),
       { ...number('importo', 'Importo (€)', 0.01), step: '0.01' },
-      { key: 'dataPagamento', label: 'Data e ora pagamento', type: 'datetime-local', required: true },
+      date('dataPagamento', 'Data pagamento'),
+      { key: 'oraPagamento', label: 'Ora pagamento', type: 'time', required: true },
       { key: 'metodoPagamento', label: 'Metodo', type: 'select', values: ['CONTANTI', 'CARTA', 'BONIFICO'], required: true },
       { key: 'note', label: 'Note', type: 'textarea', max: 2000 }],
     columns: [{ key: 'abbonamentoId', label: 'Abbonamento', format: 'reference' },
       { key: 'importo', label: 'Importo', format: 'currency' }, { key: 'dataPagamento', label: 'Data', format: 'date' },
+      { key: 'oraPagamento', label: 'Ora', format: 'time' },
       { key: 'metodoPagamento', label: 'Metodo' }, { key: 'note', label: 'Note' }],
   },
   prenotazioni: {

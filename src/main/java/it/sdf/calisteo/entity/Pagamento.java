@@ -10,6 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 /**
  * Registra un versamento e il prezzo della tariffa al momento dell'acquisto; ad
@@ -27,6 +28,9 @@ public class Pagamento extends BaseEntity {
 
     @Column(nullable = false)
     private LocalDate dataPagamento;
+
+    @Column(name = "ora_pagamento", nullable = false)
+    private LocalTime oraPagamento;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -46,12 +50,13 @@ public class Pagamento extends BaseEntity {
     public Pagamento() {
     }
 
-    public Pagamento(BigDecimal importo, BigDecimal prezzoTariffa, LocalDate dataPagamento,
+    public Pagamento(BigDecimal importo, BigDecimal prezzoTariffa, LocalDate dataPagamento, LocalTime oraPagamento,
             MetodoPagamento metodoPagamento, String note, Abbonamento abbonamento,
             TariffaAbbonamento tariffaAbbonamento) {
         this.importo = importo;
         this.prezzoTariffa = prezzoTariffa;
         this.dataPagamento = dataPagamento;
+        this.oraPagamento = oraPagamento;
         this.metodoPagamento = metodoPagamento;
         this.note = note;
         this.abbonamento = abbonamento;
@@ -80,6 +85,14 @@ public class Pagamento extends BaseEntity {
 
     public void setDataPagamento(LocalDate dataPagamento) {
         this.dataPagamento = dataPagamento;
+    }
+
+    public LocalTime getOraPagamento() {
+        return oraPagamento;
+    }
+
+    public void setOraPagamento(LocalTime oraPagamento) {
+        this.oraPagamento = oraPagamento;
     }
 
     public MetodoPagamento getMetodoPagamento() {

@@ -5,6 +5,7 @@ import it.sdf.calisteo.entity.enums.MetodoPagamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 /** Dati restituiti dall'API per un pagamento registrato. */
 @Schema(name = "PagamentoResponse", description = "Dati del versamento registrato e riferimenti all'abbonamento e alla tariffa.")
@@ -14,6 +15,7 @@ public class PagamentoResponseDto {
     private BigDecimal importo;
     private BigDecimal prezzoTariffa;
     private LocalDate dataPagamento;
+    private LocalTime oraPagamento;
     private MetodoPagamento metodoPagamento;
     private String note;
     private Long abbonamentoId;
@@ -27,12 +29,14 @@ public class PagamentoResponseDto {
     }
 
     public PagamentoResponseDto(Long id, BigDecimal importo, BigDecimal prezzoTariffa, LocalDate dataPagamento,
+            LocalTime oraPagamento,
             MetodoPagamento metodoPagamento, String note, Long abbonamentoId, Long tariffaAbbonamentoId,
             LocalDateTime createdAt, Long createdBy, LocalDateTime updatedAt, Long updatedBy) {
         this.id = id;
         this.importo = importo;
         this.prezzoTariffa = prezzoTariffa;
         this.dataPagamento = dataPagamento;
+        this.oraPagamento = oraPagamento;
         this.metodoPagamento = metodoPagamento;
         this.note = note;
         this.abbonamentoId = abbonamentoId;
@@ -73,6 +77,14 @@ public class PagamentoResponseDto {
 
     public void setDataPagamento(LocalDate dataPagamento) {
         this.dataPagamento = dataPagamento;
+    }
+
+    public LocalTime getOraPagamento() {
+        return oraPagamento;
+    }
+
+    public void setOraPagamento(LocalTime oraPagamento) {
+        this.oraPagamento = oraPagamento;
     }
 
     public MetodoPagamento getMetodoPagamento() {

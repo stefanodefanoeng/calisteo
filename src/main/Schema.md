@@ -7,7 +7,7 @@
 | `Utente` | Account con ruolo **CLIENTE**, **ISTRUTTORE** o **AMMINISTRATORE**. Come cliente: `1 → N` abbonamenti, prenotazioni e schede. Come istruttore: `1 → N` corsi, lezioni e schede. |
 | `TariffaAbbonamento` | `1 → N` abbonamenti e pagamenti. |
 | `Abbonamento` | Appartiene a **un cliente** e **una tariffa**. Ha `1 → N` pagamenti. |
-| `Pagamento` | Riferisce **un abbonamento** e **una tariffa**; conserva anche il prezzo della tariffa applicato al pagamento. |
+| `Pagamento` | Riferisce **un abbonamento** e **una tariffa**; conserva anche il prezzo della tariffa applicato al pagamento e registra separatamente data e ora del versamento. |
 | `Corso` | Appartiene a un istruttore, facoltativo dopo la cancellazione del titolare. Ha `1 → N` lezioni e una collezione di giorni settimanali in una tabella dedicata. |
 | `Lezione` | Appartiene a **un corso**. Ha **un istruttore facoltativo**, indipendente da quello del corso dopo un subentro. Ha `1 → N` prenotazioni. |
 | `PrenotazioneLezione` | Collega **un cliente** a **una lezione**. |
@@ -15,6 +15,8 @@
 | `AllenamentoEsercizio` | Collega **una scheda** a **un esercizio**, aggiungendo ordine, serie, ripetizioni, recupero e note. |
 | `Esercizio` | Elemento del catalogo condiviso. Può essere utilizzato in `N` righe di schede diverse. |
 | `AuthRefreshSession` | Sessione di autenticazione associata a **un utente tramite ID**, senza relazione JPA. Un utente può avere più sessioni. |
+
+Per `Pagamento`, `data_pagamento` contiene solo la data e `ora_pagamento` contiene l'ora; entrambi sono obbligatori e sono esposti dall'API come `dataPagamento` e `oraPagamento`.
 
 ### Vista compatta delle dipendenze
 

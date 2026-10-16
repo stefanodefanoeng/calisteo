@@ -46,6 +46,15 @@ describe('Pannello cliente', () => {
     expect(api.post).toHaveBeenCalledWith('prenotazioni-lezione', { lezioneId: 2 });
     expect(page.success()).toContain('confermata');
   });
+  it('converte la data locale del calendario nel filtro ISO senza spostare il giorno', () => {
+    page.lessons.set([
+      { ...lesson, id: 1, dataLezione: '2026-03-08' },
+      { ...lesson, id: 2, dataLezione: '2026-03-09' },
+    ]);
+    page.setFilterDate(new Date(2026, 2, 9));
+    expect(page.fromDate()).toBe('2026-03-09');
+    expect(page.filteredLessons().map(item => item.dataLezione)).toEqual(['2026-03-09']);
+  });
   it('la cancellazione usa lo storico della propria prenotazione', () => {
     const booking = { id: 1, lezioneId: 10, utenteId: 1, stato: 'PRENOTATA' as const,
       dataPrenotazione: '2099-01-01T12:00', dataLezione: future, oraInizio: '18:00:00', nomeCorso: 'Yoga' };

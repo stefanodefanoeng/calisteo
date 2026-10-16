@@ -134,6 +134,35 @@ class IstruttoreIntegrationTests {
     }
 
     @Test
+    void paymentRequiresSeparateDateAndTimeAndReturnsBoth() throws Exception {
+        grantSubscription(client);
+        Abbonamento subscription = subscriptions.findByUtenteId(client.getId()).getFirst();
+        String requestWithoutTime = """
+                {"importo":10.00,"dataPagamento":"%s","metodoPagamento":"CONTANTI",
+                 "abbonamentoId":%d,"tariffaAbbonamentoId":%d}
+                """.formatted(LocalDate.now(), subscription.getId(),
+                subscription.getTariffaAbbonamento().getId());
+        Client adminAuth = login(admin);
+        mvc.perform(authPost("/api/pagamenti", null, adminAuth).contentType(MediaType.APPLICATION_JSON)
+                .content(requestWithoutTime)).andExpect(status().isBadRequest());
+
+        String request = """
+                {"importo":10.00,"dataPagamento":"%s","oraPagamento":"14:35",
+                 "metodoPagamento":"CONTANTI","abbonamentoId":%d,"tariffaAbbonamentoId":%d}
+                """.formatted(LocalDate.now(), subscription.getId(),
+                subscription.getTariffaAbbonamento().getId());
+        mvc.perform(authPost("/api/pagamenti", null, adminAuth).contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dataPagamento").value(LocalDate.now().toString()))
+                .andExpect(jsonPath("$.oraPagamento").value("14:35:00"));
+
+        Pagamento saved = payments.findAll().getFirst();
+        assertEquals(LocalDate.now(), saved.getDataPagamento());
+        assertEquals(LocalTime.of(14, 35), saved.getOraPagamento());
+    }
+
+    @Test
     void corsAllowsOnlyConfiguredOriginsAndCredentials() throws Exception {
         mvc.perform(options("/api/auth/login").header("Origin", "http://localhost:4200")
                 .header("Access-Control-Request-Method", "POST")
@@ -302,7 +331,8 @@ class IstruttoreIntegrationTests {
         grantSubscription(client);
         Abbonamento subscription = subscriptions.findByUtenteId(client.getId()).getFirst();
         payments.saveAndFlush(new Pagamento(new BigDecimal("10.00"), new BigDecimal("50.00"),
-                LocalDate.now(), MetodoPagamento.CONTANTI, null, subscription, subscription.getTariffaAbbonamento()));
+                LocalDate.now(), LocalTime.of(10, 0), MetodoPagamento.CONTANTI, null, subscription,
+                subscription.getTariffaAbbonamento()));
         SchedaAllenamento sheet = saveSheet(client, instructor);
         Esercizio exercise = exercises.saveAndFlush(new Esercizio("Squat test", null, "Gambe"));
         prescriptions.saveAndFlush(new AllenamentoEsercizio(1, 3, 10, 30, null, sheet, exercise));
@@ -342,7 +372,7 @@ class IstruttoreIntegrationTests {
         Abbonamento first = subscriptions.findByUtenteId(client.getId()).getFirst();
         TariffaAbbonamento tariff = first.getTariffaAbbonamento();
         payments.saveAndFlush(new Pagamento(new BigDecimal("10.00"), new BigDecimal("50.00"),
-                LocalDate.now(), MetodoPagamento.CONTANTI, null, first, tariff));
+                LocalDate.now(), LocalTime.of(10, 0), MetodoPagamento.CONTANTI, null, first, tariff));
         Client adminAuth = login(admin);
 
         mvc.perform(get("/api/abbonamenti/{id}/eliminazione-preview", first.getId())
@@ -363,7 +393,7 @@ class IstruttoreIntegrationTests {
                 .path("id").asLong();
         Abbonamento replacementSubscription = subscriptions.findById(replacementId).orElseThrow();
         payments.saveAndFlush(new Pagamento(new BigDecimal("5.00"), new BigDecimal("50.00"),
-                LocalDate.now(), MetodoPagamento.CONTANTI, null, replacementSubscription, tariff));
+                LocalDate.now(), LocalTime.of(10, 0), MetodoPagamento.CONTANTI, null, replacementSubscription, tariff));
 
         mvc.perform(get("/api/tariffe-abbonamento/{id}/eliminazione-preview", tariff.getId())
                 .header("Authorization", bearer(adminAuth)))

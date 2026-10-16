@@ -71,6 +71,7 @@ public class PagamentoService {
         Pagamento updated = toEntity(request);
         entity.setImporto(updated.getImporto());
         entity.setDataPagamento(updated.getDataPagamento());
+        entity.setOraPagamento(updated.getOraPagamento());
         entity.setMetodoPagamento(updated.getMetodoPagamento());
         entity.setNote(updated.getNote());
         entity.setAbbonamento(newAbbonamento);
@@ -118,6 +119,7 @@ public class PagamentoService {
 
     private void validateRequest(PagamentoRequestDto request) {
         if (request == null || request.getImporto() == null || request.getDataPagamento() == null
+                || request.getOraPagamento() == null
                 || request.getMetodoPagamento() == null || request.getAbbonamentoId() == null
                 || request.getTariffaAbbonamentoId() == null) {
             throw new IllegalArgumentException("Dati obbligatori del pagamento mancanti");
@@ -175,7 +177,8 @@ public class PagamentoService {
 
     private Pagamento toEntity(PagamentoRequestDto request) {
         Pagamento pagamento = new Pagamento(request.getImporto(), request.getPrezzoTariffa(),
-                request.getDataPagamento(), request.getMetodoPagamento(), request.getNote(), null, null);
+                request.getDataPagamento(), request.getOraPagamento(), request.getMetodoPagamento(),
+                request.getNote(), null, null);
         if (request.getAbbonamentoId() != null) {
             Abbonamento abbonamento = new Abbonamento();
             abbonamento.setId(request.getAbbonamentoId());
@@ -191,7 +194,7 @@ public class PagamentoService {
 
     private PagamentoResponseDto toResponseDto(Pagamento pagamento) {
         return new PagamentoResponseDto(pagamento.getId(), pagamento.getImporto(), pagamento.getPrezzoTariffa(),
-                pagamento.getDataPagamento(), pagamento.getMetodoPagamento(), pagamento.getNote(),
+                pagamento.getDataPagamento(), pagamento.getOraPagamento(), pagamento.getMetodoPagamento(), pagamento.getNote(),
                 pagamento.getAbbonamento() == null ? null : pagamento.getAbbonamento().getId(),
                 pagamento.getTariffaAbbonamento() == null ? null : pagamento.getTariffaAbbonamento().getId(),
                 pagamento.getCreatedAt(), pagamento.getCreatedBy(),

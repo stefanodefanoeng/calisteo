@@ -6,16 +6,20 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatDatepickerIntl, MatDatepickerModule } from '@angular/material/datepicker';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
+import { formatDateOnly } from '../core/date-only';
+import { italianDatepickerLabels } from '../core/italian-datepicker-intl';
 import { Booking, Course, Exercise, Lesson, Prescription, Sheet, Subscription } from '../core/models';
 import { Confirm } from '../shared/confirm';
 
 @Component({
   imports: [CurrencyPipe, DatePipe, FormsModule, MatButtonModule, MatFormFieldModule,
-    MatInputModule, MatSelectModule, MatProgressBarModule],
+    MatDatepickerModule, MatInputModule, MatSelectModule, MatProgressBarModule],
+  providers: [{ provide: MatDatepickerIntl, useFactory: italianDatepickerLabels }],
   template: `
     <div class="page-heading"><h1>{{ title }}</h1><button mat-button (click)="load()" [disabled]="busy()">Aggiorna</button></div>
     @if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Caricamento dati personali" /> }
@@ -28,7 +32,11 @@ import { Confirm } from '../shared/confirm';
           <mat-option [value]="null">Tutti</mat-option>
           @for (course of courses(); track course.id) { <mat-option [value]="course.id">{{ course.nome }}</mat-option> }
         </mat-select></mat-form-field>
-        <mat-form-field><mat-label>Dal giorno</mat-label><input matInput type="date" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" /></mat-form-field>
+        <mat-form-field><mat-label>Dal giorno</mat-label>
+          <input matInput [matDatepicker]="filterPicker" [ngModel]="filterDate()" (ngModelChange)="setFilterDate($event)" [ngModelOptions]="{standalone:true}" />
+          <mat-datepicker-toggle matIconSuffix [for]="filterPicker" aria-label="Apri calendario" />
+          <mat-datepicker #filterPicker />
+        </mat-form-field>
       </div>
       <div class="cards">
         @for (lesson of filteredLessons(); track lesson.id) {
@@ -94,6 +102,7 @@ export class ClientPage {
   readonly exercises = signal<Exercise[]>([]);
   readonly courseId = signal<number | null>(null);
   readonly fromDate = signal('');
+  readonly filterDate = signal<Date | null>(null);
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -101,6 +110,10 @@ export class ClientPage {
   readonly filteredLessons = computed(() => this.lessons().filter(l =>
     (!this.courseId() || l.corsoId === this.courseId()) && (!this.fromDate() || l.dataLezione >= this.fromDate()))
     .sort((a,b) => (a.dataLezione + a.oraInizio).localeCompare(b.dataLezione + b.oraInizio)));
+  setFilterDate(date: Date | null): void {
+    this.filterDate.set(date);
+    this.fromDate.set(formatDateOnly(date) ?? '');
+  }
   constructor() { void this.load(); }
   async load(): Promise<void> {
     this.loading.set(true); this.error.set('');
