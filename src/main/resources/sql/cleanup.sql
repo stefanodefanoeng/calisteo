@@ -15,6 +15,7 @@
 PRAGMA foreign_keys = ON;
 SAVEPOINT calisteo_cleanup;
 -- Figli e associazioni: nessun filtro su ID o provenienza dei dati.
+-- Elimina i pagamenti completi, compresi data_pagamento e ora_pagamento.
 DELETE FROM pagamenti;
 DELETE FROM allenamento_esercizi;
 DELETE FROM prenotazioni_lezione;

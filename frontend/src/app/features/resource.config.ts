@@ -18,6 +18,8 @@ export interface ResourceConfig {
   endpoint: string;
   fields: Field[];
   columns: { key: string; label: string; format?: 'date' | 'currency' | 'boolean' | 'time' | 'reference' }[];
+  auditDetails?: boolean;
+  referenceSources?: string[];
   role?: string;
   available?: boolean;
   sheet?: boolean;
@@ -33,7 +35,7 @@ const ref = (key: string, label: string, source: string, required = true, role?:
   ({ key, label, type: 'select', source, required, role });
 const states = ['ATTIVO', 'IN_SCADENZA', 'SCADUTO', 'SOSPESO'];
 const user = (role: string, title: string): ResourceConfig => ({
-  title, endpoint: 'utenti', role, deletionPreview: true,
+  title, endpoint: 'utenti', role, deletionPreview: true, auditDetails: true,
   fields: [text('nome', 'Nome'), text('cognome', 'Cognome'),
     { key: 'email', label: 'Email', type: 'email', required: true },
     { key: 'password', label: 'Password iniziale (8–72 byte)', type: 'password', required: true, createOnly: true },
@@ -47,7 +49,7 @@ export const resources: Record<string, ResourceConfig> = {
   istruttori: user('ISTRUTTORE', 'Istruttori'),
   amministratori: { ...user('AMMINISTRATORE', 'Amministratori'), deleteOnly: true },
   tariffe: {
-    title: 'Tariffe abbonamento', endpoint: 'tariffe-abbonamento', deletionPreview: true,
+    title: 'Tariffe abbonamento', endpoint: 'tariffe-abbonamento', deletionPreview: true, auditDetails: true,
     fields: [text('nome', 'Nome'), { key: 'descrizione', label: 'Descrizione', type: 'textarea', max: 2000 },
       number('durataMesi', 'Durata in mesi'), { ...number('prezzo', 'Prezzo (€)', 0.01), step: '0.01' },
       { key: 'attiva', label: 'Disponibile per nuovi abbonamenti', type: 'boolean' }],
@@ -55,7 +57,7 @@ export const resources: Record<string, ResourceConfig> = {
       { key: 'prezzo', label: 'Prezzo', format: 'currency' }, { key: 'attiva', label: 'Disponibile', format: 'boolean' }],
   },
   abbonamenti: {
-    title: 'Abbonamenti', endpoint: 'abbonamenti', deletionPreview: true,
+    title: 'Abbonamenti', endpoint: 'abbonamenti', deletionPreview: true, auditDetails: true,
     fields: [ref('utenteId', 'Cliente', 'utenti', true, 'CLIENTE'),
       ref('tariffaAbbonamentoId', 'Tariffa', 'tariffe-abbonamento'),
       date('dataInizio', 'Inizio'), date('dataFine', 'Fine'),
@@ -66,7 +68,8 @@ export const resources: Record<string, ResourceConfig> = {
       { key: 'importoResiduo', label: 'Residuo', format: 'currency' }],
   },
   pagamenti: {
-    title: 'Pagamenti', endpoint: 'pagamenti',
+    title: 'Pagamenti', endpoint: 'pagamenti', auditDetails: true,
+    referenceSources: ['utenti', 'tariffe-abbonamento'],
     fields: [ref('abbonamentoId', 'Abbonamento', 'abbonamenti'),
       { ...number('importo', 'Importo (€)', 0.01), step: '0.01' },
       date('dataPagamento', 'Data pagamento'),
@@ -79,7 +82,7 @@ export const resources: Record<string, ResourceConfig> = {
       { key: 'metodoPagamento', label: 'Metodo' }, { key: 'note', label: 'Note' }],
   },
   prenotazioni: {
-    title: 'Prenotazioni', endpoint: 'prenotazioni-lezione', deletionPreview: true, deleteOnly: true,
+    title: 'Prenotazioni', endpoint: 'prenotazioni-lezione', deletionPreview: true, deleteOnly: true, auditDetails: true,
     fields: [],
     columns: [{ key: 'utenteId', label: 'Cliente' }, { key: 'nomeCorso', label: 'Corso' },
       { key: 'dataLezione', label: 'Lezione', format: 'date' },
@@ -131,13 +134,13 @@ export const resources: Record<string, ResourceConfig> = {
       { key: 'descrizione', label: 'Descrizione' }],
   },
   'esercizi-admin': {
-    title: 'Catalogo esercizi', endpoint: 'esercizi', deletionPreview: true, deleteOnly: true,
+    title: 'Catalogo esercizi', endpoint: 'esercizi', deletionPreview: true, deleteOnly: true, auditDetails: true,
     fields: [],
     columns: [{ key: 'nome', label: 'Nome' }, { key: 'gruppoMuscolare', label: 'Gruppo' },
       { key: 'descrizione', label: 'Descrizione' }],
   },
   'schede-admin': {
-    title: 'Schede allenamento', endpoint: 'schede-allenamento', deletionPreview: true, deleteOnly: true,
+    title: 'Schede allenamento', endpoint: 'schede-allenamento', deletionPreview: true, deleteOnly: true, auditDetails: true,
     fields: [],
     columns: [{ key: 'titolo', label: 'Titolo' }, { key: 'utenteId', label: 'Cliente' },
       { key: 'istruttoreId', label: 'Istruttore' }, { key: 'dataCreazione', label: 'Creata', format: 'date' },

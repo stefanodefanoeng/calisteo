@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
+import { Auth } from '../core/auth';
 import { Api, errorMessage } from '../core/api';
 import { formatDateOnly, parseDateOnly } from '../core/date-only';
 import { italianDatepickerLabels } from '../core/italian-datepicker-intl';
@@ -37,6 +38,12 @@ function italianPaginator(): MatPaginatorIntl {
     { provide: MatPaginatorIntl, useFactory: italianPaginator },
     { provide: MatDatepickerIntl, useFactory: italianDatepickerLabels },
   ],
+  styles: [`
+    .audit-details { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: .25rem 0; }
+    .audit-details div { display: flex; gap: .35rem; }
+    .audit-details dt { font-weight: 600; }
+    .audit-details dd { margin: 0; }
+  `],
   template: `
     <div class="page-heading"><h1>{{ config.title }}</h1><div class="actions">
       @if (config.prescriptions) { <a mat-button routerLink="/istruttore/schede">Torna alle schede</a> }
@@ -126,6 +133,12 @@ function italianPaginator(): MatPaginatorIntl {
                 </td>
               }
               <td><div class="actions">
+                @if (showAuditDetails()) {
+                  <button mat-button type="button" [attr.aria-expanded]="isAuditExpanded(row.id)"
+                    [attr.aria-controls]="'audit-details-' + row.id" (click)="toggleAudit(row.id)">
+                    {{ isAuditExpanded(row.id) ? 'Nascondi audit' : 'Mostra audit' }}
+                  </button>
+                }
                 @if (config.available) {
                   <button mat-button (click)="lessonAction(row,'presa-in-carico')" [disabled]="busy()">Prendi in carico</button>
                 } @else {
@@ -139,6 +152,18 @@ function italianPaginator(): MatPaginatorIntl {
                 }
               </div></td>
             </tr>
+            @if (showAuditDetails()) {
+              <tr [id]="'audit-details-' + row.id" [hidden]="!isAuditExpanded(row.id)">
+                <td [attr.colspan]="config.columns.length + 1">
+                  <dl class="audit-details">
+                    <div><dt>Creato il</dt><dd>{{ auditTimestamp(row['createdAt']) }}</dd></div>
+                    <div><dt>Creato da</dt><dd>{{ auditActor(row['createdBy']) }}</dd></div>
+                    <div><dt>Ultima modifica</dt><dd>{{ auditTimestamp(row['updatedAt']) }}</dd></div>
+                    <div><dt>Modificato da</dt><dd>{{ auditActor(row['updatedBy']) }}</dd></div>
+                  </dl>
+                </td>
+              </tr>
+            }
           } @empty {
             <tr><td [attr.colspan]="config.columns.length + 1">{{ loading() ? 'Caricamento…' : error() ? 'Elenco non disponibile.' : 'Nessun elemento trovato.' }}</td></tr>
           }
@@ -151,6 +176,7 @@ function italianPaginator(): MatPaginatorIntl {
 })
 export class ResourcePage {
   private readonly api = inject(Api);
+  private readonly auth = inject(Auth);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   readonly config: ResourceConfig = resources[String(this.route.snapshot.data['resource'])];
@@ -168,6 +194,9 @@ export class ResourcePage {
   readonly search = signal('');
   readonly pageIndex = signal(0);
   readonly pageSize = signal(10);
+  readonly expandedAuditIds = signal<Set<number>>(new Set());
+  readonly showAuditDetails = computed(() =>
+    this.config.auditDetails === true && this.auth.user()?.ruolo === 'AMMINISTRATORE');
   form = new FormGroup<Record<string, FormControl<FieldValue>>>({});
   readonly visibleFields = computed(() => this.config.fields.filter(f => !f.createOnly || !this.selectedId()));
   readonly filteredRows = computed(() => this.rows().filter(row => {
@@ -185,7 +214,10 @@ export class ResourcePage {
   async load(): Promise<void> {
     this.loading.set(true); this.error.set('');
     try {
-      const sources = [...new Set(this.config.fields.flatMap(f => f.source ? [f.source] : []))];
+      const sources = [...new Set([
+        ...this.config.fields.flatMap(f => f.source ? [f.source] : []),
+        ...(this.config.referenceSources ?? []),
+      ])];
       const [rows, ...references] = await Promise.all([
         this.api.get<Row[]>(this.config.endpoint), ...sources.map(source => this.api.get<Row[]>(source)),
       ]);
@@ -205,8 +237,28 @@ export class ResourcePage {
   private rowLabel(row: Row): string {
     if (typeof row['nome'] === 'string') return `${row['nome']} ${this.text(row['cognome'])}`.trim();
     if (typeof row['titolo'] === 'string') return row['titolo'];
+    if (row['utenteId'] != null && row['tariffaAbbonamentoId'] != null) return this.subscriptionLabel(row);
     if (row['utenteId'] != null) return `#${row.id} · cliente #${this.text(row['utenteId'])} · ${this.text(row['dataFine'])}`;
     return `#${row.id}`;
+  }
+
+  private subscriptionLabel(row: Row): string {
+    const user = this.references()['utenti']?.find(r => r.id === row['utenteId']);
+    const tariff = this.references()['tariffe-abbonamento']?.find(r => r.id === row['tariffaAbbonamentoId']);
+    const customerLabel = user
+      ? `${this.text(user['nome'])} ${this.text(user['cognome'])}`.trim()
+      : `Cliente #${this.text(row['utenteId'])}`;
+    const tariffLabel = typeof tariff?.['nome'] === 'string'
+      ? tariff['nome']
+      : `Tariffa #${this.text(row['tariffaAbbonamentoId'])}`;
+    const start = parseDateOnly(row['dataInizio']);
+    const end = parseDateOnly(row['dataFine']);
+    const dateLabel = start && end
+      ? `${new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' }).format(start)} – ${new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }).format(end)}`
+      : [row['dataInizio'], row['dataFine']].filter(value => typeof value === 'string').join(' – ');
+    const state = this.text(row['stato']).replaceAll('_', ' ').toLocaleLowerCase('it');
+    const stateLabel = state ? `${state[0].toLocaleUpperCase('it')}${state.slice(1)}` : '';
+    return [customerLabel, tariffLabel, dateLabel, stateLabel].filter(Boolean).join(' · ');
   }
 
   referenceLabel(key: string, value: unknown): string {
@@ -216,6 +268,31 @@ export class ResourcePage {
     return row ? this.rowLabel(row) : `#${this.text(value)}`;
   }
 
+  isAuditExpanded(id: number): boolean {
+    return this.expandedAuditIds().has(id);
+  }
+
+  toggleAudit(id: number): void {
+    this.expandedAuditIds.update(expanded => {
+      const next = new Set(expanded);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  auditTimestamp(value: unknown): string {
+    if (typeof value !== 'string' || !value) return '—';
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime())
+      ? value
+      : new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeStyle: 'short' }).format(parsed);
+  }
+
+  auditActor(value: unknown): string {
+    return value == null ? '—' : `#${this.text(value)}`;
+  }
+
   edit(row?: Row): void {
     this.error.set(''); this.success.set(''); this.resetUser.set(null);
     this.selectedId.set(row?.id ?? null);
@@ -223,6 +300,7 @@ export class ResourcePage {
     for (const field of this.visibleFields()) {
       const raw = row?.[field.key];
       let value: FieldValue = field.type === 'date' ? parseDateOnly(raw) ?? this.localDate() :
+        !row && this.config.endpoint === 'pagamenti' && field.key === 'oraPagamento' ? this.localTime() :
         typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean' ? raw :
         Array.isArray(raw) && raw.every((v): v is string => typeof v === 'string') ? raw :
         field.type === 'boolean' ? field.key === 'annullata' ? false : field.key === 'attiva' && this.config.sheet ? false : true :
@@ -344,5 +422,9 @@ export class ResourcePage {
   private localDate(): Date {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  private localTime(): string {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   }
 }

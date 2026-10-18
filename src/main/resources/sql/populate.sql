@@ -523,7 +523,9 @@ SELECT d.id,
     d.importo,
     t.prezzo,
     a.data_inizio + giorni * 86400000,
-    '10:00:00',
+    CAST(
+        strftime('%s', '1970-01-01 10:00:00', 'utc') AS INTEGER
+    ) * 1000,
     metodo,
     note,
     a.data_inizio + giorni * 86400000 + 36000000,
