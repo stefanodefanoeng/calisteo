@@ -1,3 +1,4 @@
+// 09-11-2026 I campi per la gestione dell'archiviazione devono ancora essere gestiti.
 package it.sdf.calisteo.entity;
 
 import jakarta.persistence.Column;
