@@ -72,3 +72,11 @@ Le dieci entity di dominio che estendono `BaseEntity` hanno i campi comuni, in q
 I timestamp vengono aggiornati tramite auditing JPA. `createdBy` e `updatedBy` contengono l'ID dell'utente autenticato che ha creato o modificato il record. Sono nullable: registrazione pubblica e bootstrap iniziale non hanno un attore autenticato; se un utente viene eliminato, i suoi ID vengono azzerati nei campi audit di tutte le entity di dominio. Non sono relazioni funzionali e non sono conservati come riferimenti storici.
 
 Le sessioni di autenticazione e la tabella tecnica dei giorni settimanali non estendono `BaseEntity` e non hanno questi campi.
+
+## Campi predisposti per l'archiviazione
+
+Le dieci entity di dominio ereditano anche `archived`, `archivedAt`, `archivedBy` e `archiveReason`, mappati nelle colonne `archived`, `archived_at`, `archived_by` e `archive_reason`.
+
+`archived` non ammette null e ha valore iniziale e default SQL `false`. Gli altri campi sono nullable: timestamp dell'archiviazione, ID dell'autore (senza relazione JPA) e motivo, lungo al massimo 2000 caratteri nello schema JPA.
+
+Questi campi sono solo predisposti: non vengono valorizzati automaticamente e non modificano ancora cancellazioni, filtri, autorizzazioni o API. Le logiche di archiviazione e ripristino saranno definite separatamente.
